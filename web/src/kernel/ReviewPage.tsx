@@ -1,6 +1,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import type { HabitDayItem } from "../modules/habits/types";
+import { AddHabitForDay } from "../modules/habits/AddHabitForDay";
+import {
+  habitDayLabel,
+  type Habit,
+  type HabitDayItem,
+} from "../modules/habits/types";
 import {
   fetchReview,
   habitPrompts,
@@ -17,56 +22,68 @@ function initialAnswers(prompts: HabitDayItem[]): AnswerMap {
   );
 }
 
+function extraDayItem(habit: Habit): HabitDayItem {
+  return {
+    ...habit,
+    value: null,
+    logged: false,
+    scheduled: false,
+  };
+}
+
 export function ReviewPage() {
   const [params] = useSearchParams();
   const date = params.get("date") || todayDate();
   const [review, setReview] = useState<ReviewPayload | null>(null);
   const [answers, setAnswers] = useState<AnswerMap>({});
-  const [step, setStep] = useState(0);
+  const [extras, setExtras] = useState<HabitDayItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
 
+  async function loadReview() {
+    const payload = await fetchReview(date);
+    const habits = habitPrompts(
+      payload.sections.find((section) => section.module === "habits"),
+    );
+    setReview(payload);
+    setAnswers(initialAnswers(habits));
+    setExtras([]);
+    setDone(false);
+  }
+
   useEffect(() => {
-    fetchReview(date)
-      .then((payload) => {
-        setReview(payload);
-        const habits = habitPrompts(
-          payload.sections.find((section) => section.module === "habits"),
-        );
-        setAnswers(initialAnswers(habits));
-        setDone(false);
-        setStep(0);
-      })
-      .catch(() => setError("Could not load the survey."));
+    loadReview().catch(() => setError("Could not load the survey."));
   }, [date]);
 
-  const prompts = useMemo(
+  const serverPrompts = useMemo(
     () =>
       habitPrompts(review?.sections.find((section) => section.module === "habits")),
     [review],
   );
+  const prompts = useMemo(() => {
+    const seen = new Set(serverPrompts.map((habit) => habit.id));
+    return [...serverPrompts, ...extras.filter((habit) => !seen.has(habit.id))];
+  }, [serverPrompts, extras]);
   const timeHabits = prompts.filter((habit) => habit.kind === "time");
   const otherHabits = prompts.filter((habit) => habit.kind !== "time");
-  const steps = [
-    ...(timeHabits.length > 0 ? [{ id: "times", title: "Times", habits: timeHabits }] : []),
-    ...(otherHabits.length > 0
-      ? [{ id: "habits", title: "Habits", habits: otherHabits }]
-      : []),
-  ];
+  const habits = [...timeHabits, ...otherHabits];
 
   function setAnswer(id: string, value: string) {
     setAnswers((current) => ({ ...current, [id]: value }));
   }
 
+  function addExtra(habit: Habit) {
+    setExtras((current) =>
+      current.some((item) => item.id === habit.id)
+        ? current
+        : [...current, extraDayItem(habit)],
+    );
+    setAnswers((current) => ({ ...current, [habit.id]: current[habit.id] ?? "" }));
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (step < steps.length - 1) {
-      setError(null);
-      setStep(step + 1);
-      return;
-    }
-
     setSaving(true);
     setError(null);
     try {
@@ -89,11 +106,18 @@ export function ReviewPage() {
     }
   }
 
+  const cancelButton = (
+    <Link className="button secondary" to="/">
+      Cancel
+    </Link>
+  );
+
   if (error && !review) {
     return (
       <section className="panel">
         <h1>Evening survey</h1>
         <p className="lede">{error}</p>
+        <div className="actions">{cancelButton}</div>
       </section>
     );
   }
@@ -103,6 +127,7 @@ export function ReviewPage() {
       <section className="panel">
         <h1>Evening survey</h1>
         <p className="lede">Loading…</p>
+        <div className="actions">{cancelButton}</div>
       </section>
     );
   }
@@ -121,8 +146,7 @@ export function ReviewPage() {
             className="button secondary"
             type="button"
             onClick={() => {
-              setDone(false);
-              setStep(0);
+              loadReview().catch(() => setError("Could not reload the survey."));
             }}
           >
             Edit answers
@@ -132,22 +156,23 @@ export function ReviewPage() {
     );
   }
 
-  const current = steps[step];
-
   return (
     <section className="panel">
       <p className="eyebrow">Evening survey</p>
       <h1>{review.label}</h1>
       <p className="lede">
-        {steps.length === 0
-          ? "No habit questions are due for this day."
-          : `Step ${step + 1} of ${steps.length}: ${current?.title}. Leave anything blank if it is not done yet.`}
+        {habits.length === 0
+          ? "No habit questions are scheduled for this day. You can still add a habit you did."
+          : "Leave anything blank if it is not done yet."}
       </p>
 
       <form className="form" onSubmit={onSubmit}>
-        {current?.habits.map((habit) => (
+        {habits.map((habit) => (
           <div key={habit.id} className="survey-item">
-            <strong>{habit.name}</strong>
+            <div>
+              <strong>{habit.name}</strong>
+              {!habit.scheduled ? <p>{habitDayLabel(habit)}</p> : null}
+            </div>
             {habit.kind === "boolean" ? (
               <div className="actions">
                 <button
@@ -186,24 +211,19 @@ export function ReviewPage() {
           </div>
         ))}
 
+        <AddHabitForDay
+          date={date}
+          existingIds={prompts.map((habit) => habit.id)}
+          onPick={addExtra}
+        />
+
         {error ? <p className="error">{error}</p> : null}
 
         <div className="actions">
-          {step > 0 ? (
-            <button
-              className="button secondary"
-              type="button"
-              onClick={() => {
-                setError(null);
-                setStep(step - 1);
-              }}
-            >
-              Back
-            </button>
-          ) : null}
-          <button className="button" type="submit" disabled={saving || steps.length === 0}>
-            {saving ? "Saving…" : step < steps.length - 1 ? "Continue" : "Submit"}
+          <button className="button" type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Submit"}
           </button>
+          {cancelButton}
         </div>
       </form>
     </section>

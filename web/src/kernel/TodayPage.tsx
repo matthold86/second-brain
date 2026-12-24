@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { AddHabitForDay } from "../modules/habits/AddHabitForDay";
 import { HabitLogModal } from "../modules/habits/HabitLogModal";
 import {
   formatHabitValue,
-  habitScheduleLabel,
+  habitDayLabel,
+  type Habit,
   type HabitDayItem,
 } from "../modules/habits/types";
 import { fetchDay, habitItems, todayDate, type DayPayload } from "./api";
 
 const emptyCopy: Record<string, string> = {
-  habits: "No habits are due today.",
+  habits: "No habits are scheduled today.",
   meals: "Breakfast, lunch, and dinner slots will land here.",
   fitness: "A planned run will land here.",
   tasks: "Dated tasks will land here.",
@@ -86,7 +88,7 @@ export function TodayPage() {
                       <li key={habit.id}>
                         <div>
                           <strong>{habit.name}</strong>
-                          <p>{habitScheduleLabel(habit)}</p>
+                          <p>{habitDayLabel(habit)}</p>
                         </div>
                         <div className="habit-day-actions">
                           {result ? (
@@ -108,6 +110,20 @@ export function TodayPage() {
                 </ul>
               ) : lane.items.length === 0 ? (
                 <p className="empty">{emptyCopy[lane.module] ?? "Nothing here yet."}</p>
+              ) : null}
+              {lane.module === "habits" ? (
+                <AddHabitForDay
+                  date={date}
+                  existingIds={habits.map((habit) => habit.id)}
+                  onPick={(habit: Habit) =>
+                    setEditing({
+                      ...habit,
+                      value: null,
+                      logged: false,
+                      scheduled: false,
+                    })
+                  }
+                />
               ) : null}
             </section>
           );

@@ -238,6 +238,19 @@ h1 {
   min-width: 2.5rem;
 }
 
+.add-habit-day {
+  margin-top: 16px;
+}
+
+.add-habit-picker {
+  margin-top: 12px;
+}
+
+.survey-item p {
+  margin: 4px 0 0;
+  color: #5c5146;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

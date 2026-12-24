@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { saveHabitLog } from "../../kernel/api";
-import { formatClockTime, type HabitDayItem } from "./types";
+import { habitDayLabel, type HabitDayItem } from "./types";
 
 type HabitLogModalProps = {
   habit: HabitDayItem;
@@ -46,9 +46,7 @@ export function HabitLogModal({ habit, date, onClose, onSaved }: HabitLogModalPr
       >
         <p className="eyebrow">Today</p>
         <h2 id="habit-log-title">{habit.name}</h2>
-        <p className="lede">
-          {habit.time ? `Scheduled ${formatClockTime(habit.time)}` : "No scheduled time"}
-        </p>
+        <p className="lede">{habitDayLabel(habit)}</p>
 
         <form className="form" onSubmit={onSubmit}>
           {habit.kind === "boolean" ? (

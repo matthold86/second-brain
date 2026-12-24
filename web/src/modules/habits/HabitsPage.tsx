@@ -80,7 +80,7 @@ export function HabitsPage() {
         <h1>Habit library</h1>
         <p className="lede">
           Add a habit once. Cadence decides which days it shows up on Today and in
-          the evening survey.
+          the evening survey. You can still log it on an extra day.
         </p>
       </header>
 
@@ -195,6 +195,7 @@ export function HabitsPage() {
                 <p>
                   {habitScheduleLabel(habit)}
                   {` · ${habit.kind}`}
+                  {habit.includeInReview ? "" : " · Not in evening survey"}
                 </p>
               </div>
               <div className="actions">

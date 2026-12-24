@@ -97,7 +97,7 @@ habitsRoutes.put("/:id/logs/:date", async (c) => {
     return c.json({ habit });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save habit.";
-    const status = message === "Habit is not due on this date." ? 404 : 400;
+    const status = message === "Habit not found." ? 404 : 400;
     return c.json({ error: message }, status);
   }
 });

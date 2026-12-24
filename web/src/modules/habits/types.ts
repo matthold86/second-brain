@@ -16,6 +16,7 @@ export type Habit = {
 export type HabitDayItem = Habit & {
   value: string | null;
   logged: boolean;
+  scheduled: boolean;
 };
 
 export type HabitFormState = {
@@ -94,4 +95,28 @@ export function habitScheduleLabel(habit: Habit): string {
   return habit.time
     ? `${cadenceLabel(habit)} · ${formatClockTime(habit.time)}`
     : cadenceLabel(habit);
+}
+
+export function habitDayLabel(habit: HabitDayItem): string {
+  const schedule = habitScheduleLabel(habit);
+  return habit.scheduled ? schedule : `Extra · ${schedule}`;
+}
+
+export function weekdayIndex(date: string): number {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 12)).getUTCDay();
+}
+
+export function isHabitDueOn(habit: Habit, date: string): boolean {
+  if (habit.archived) {
+    return false;
+  }
+  if (habit.cadence === "daily") {
+    return true;
+  }
+  const weekday = weekdayIndex(date);
+  if (habit.cadence === "weekdays") {
+    return weekday >= 1 && weekday <= 5;
+  }
+  return habit.days.includes(weekday);
 }

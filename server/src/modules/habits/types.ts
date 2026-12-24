@@ -19,6 +19,7 @@ export type HabitRecord = {
 export type HabitDayItem = HabitRecord & {
   value: string | null;
   logged: boolean;
+  scheduled: boolean;
 };
 
 export type HabitInput = {

@@ -95,17 +95,20 @@ function logValue(habitId: string, date: string): string | null {
   return row?.value ?? null;
 }
 
-export function dueHabitsForDate(date: string): HabitDayItem[] {
+function habitDayItem(habit: HabitRecord, date: string): HabitDayItem {
+  const value = logValue(habit.id, date);
+  return {
+    ...habit,
+    value,
+    logged: value !== null,
+    scheduled: isDueOn(habit, date),
+  };
+}
+
+export function habitsForDate(date: string): HabitDayItem[] {
   return listHabits()
-    .filter((habit) => isDueOn(habit, date))
-    .map((habit) => {
-      const value = logValue(habit.id, date);
-      return {
-        ...habit,
-        value,
-        logged: value !== null,
-      };
-    });
+    .filter((habit) => isDueOn(habit, date) || logValue(habit.id, date) !== null)
+    .map((habit) => habitDayItem(habit, date));
 }
 
 export function createHabit(input: HabitInput): HabitRecord {
@@ -220,9 +223,9 @@ export function saveHabitLog(
   date: string,
   value: HabitReviewAnswer["value"],
 ): HabitDayItem {
-  const habit = dueHabitsForDate(date).find((item) => item.id === habitId);
-  if (!habit) {
-    throw new Error("Habit is not due on this date.");
+  const habit = getHabit(habitId);
+  if (!habit || habit.archived) {
+    throw new Error("Habit not found.");
   }
 
   if (isBlankAnswer(value)) {
@@ -231,17 +234,23 @@ export function saveHabitLog(
     upsertHabitLog(habitId, date, normalizeAnswer(habit, value));
   }
 
-  return dueHabitsForDate(date).find((item) => item.id === habitId)!;
+  return habitDayItem(habit, date);
 }
 
 export function saveHabitAnswers(date: string, answers: HabitReviewAnswer[]) {
-  const due = new Map(dueHabitsForDate(date).map((habit) => [habit.id, habit]));
+  const active = new Map(listHabits().map((habit) => [habit.id, habit]));
 
   for (const answer of answers) {
-    const habit = due.get(answer.habitId);
-    if (!habit || !habit.includeInReview) {
+    const habit = active.get(answer.habitId);
+    if (!habit) {
       continue;
     }
+
+    const scheduled = isDueOn(habit, date);
+    if (scheduled && !habit.includeInReview) {
+      continue;
+    }
+
     if (isBlankAnswer(answer.value)) {
       clearHabitLog(habit.id, date);
       continue;
