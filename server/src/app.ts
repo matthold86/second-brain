@@ -10,6 +10,7 @@ import { registeredModules } from "./kernel/registry.js";
 import { getReview, saveReview } from "./kernel/review.js";
 import { sqlite } from "./kernel/db.js";
 import { habitsRoutes } from "./modules/habits/index.js";
+import { tasksRoutes } from "./modules/tasks/index.js";
 
 export const app = new Hono();
 
@@ -33,6 +34,7 @@ app.get("/api/days/:date", (c) => {
 });
 
 app.route("/api/habits", habitsRoutes);
+app.route("/api/tasks", tasksRoutes);
 
 app.get("/api/reviews/:date", (c) => {
   const date = c.req.param("date");

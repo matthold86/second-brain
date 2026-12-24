@@ -8,13 +8,21 @@ import {
   type Habit,
   type HabitDayItem,
 } from "../modules/habits/types";
-import { fetchDay, habitItems, todayDate, type DayPayload } from "./api";
+import { taskMetaLabel, type Task } from "../modules/tasks/types";
+import {
+  fetchDay,
+  habitItems,
+  setTaskStatus,
+  taskItems,
+  todayDate,
+  type DayPayload,
+} from "./api";
 
 const emptyCopy: Record<string, string> = {
   habits: "No habits are scheduled today.",
   meals: "Breakfast, lunch, and dinner slots will land here.",
   fitness: "A planned run will land here.",
-  tasks: "Dated tasks will land here.",
+  tasks: "No tasks are dated for today.",
   reading: "Today's reading check will land here.",
 };
 
@@ -74,6 +82,7 @@ export function TodayPage() {
       <div className="lanes">
         {day.lanes.map((lane) => {
           const habits = lane.module === "habits" ? habitItems(lane) : [];
+          const tasks = lane.module === "tasks" ? taskItems(lane) : [];
           return (
             <section key={lane.module} className="lane">
               <div className="lane-head">
@@ -107,6 +116,40 @@ export function TodayPage() {
                       </li>
                     );
                   })}
+                </ul>
+              ) : lane.module === "tasks" && tasks.length > 0 ? (
+                <ul className="habit-day-list">
+                  {tasks.map((task: Task) => (
+                    <li key={task.id}>
+                      <div>
+                        <strong>{task.title}</strong>
+                        <p>{taskMetaLabel(task)}</p>
+                        {task.description ? <p>{task.description}</p> : null}
+                      </div>
+                      <div className="habit-day-actions">
+                        {task.status === "done" ? (
+                          <span className="pill done">Done</span>
+                        ) : (
+                          <span className="blank-result"> </span>
+                        )}
+                        <button
+                          className="button secondary"
+                          type="button"
+                          onClick={() => {
+                            setTaskStatus(
+                              task.id,
+                              task.status === "done" ? "open" : "done",
+                              date,
+                            )
+                              .then(() => load())
+                              .catch(() => setError("Could not update task."));
+                          }}
+                        >
+                          {task.status === "done" ? "Reopen" : "Done"}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               ) : lane.items.length === 0 ? (
                 <p className="empty">{emptyCopy[lane.module] ?? "Nothing here yet."}</p>

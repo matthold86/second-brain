@@ -1,6 +1,7 @@
 import { sqlite } from "./db.js";
 import { habitsMigrationSql } from "../modules/habits/schema.js";
 import { seedDefaultHabits } from "../modules/habits/store.js";
+import { taskDetailsMigrationSql, tasksMigrationSql } from "../modules/tasks/schema.js";
 
 const migrations = [
   {
@@ -15,6 +16,14 @@ const migrations = [
   {
     id: "0002_habits",
     sql: habitsMigrationSql,
+  },
+  {
+    id: "0003_tasks",
+    sql: tasksMigrationSql,
+  },
+  {
+    id: "0004_task_details",
+    sql: taskDetailsMigrationSql,
   },
 ];
 

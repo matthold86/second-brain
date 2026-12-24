@@ -2,7 +2,7 @@
 
 A personal day operating system: habits, meals, tasks, fitness, reading, and an evening survey.
 
-Chunk 2 adds habits. Wake time, bed time, and yoga/stretching are seeded. You can add more habits, see due habits on Today, and save them in the evening survey.
+Chunk 3 adds tasks. Dated tasks show on Today. Inbox tasks stay on the Tasks board. The evening survey can close today's dated tasks and inbox tasks.
 
 ## Requirements
 

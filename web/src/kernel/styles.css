@@ -131,6 +131,7 @@ h1 {
 
 .form input:not([type="checkbox"]),
 .form select,
+.form textarea,
 .survey-item input {
   width: 100%;
   padding: 10px 12px;
@@ -138,6 +139,11 @@ h1 {
   border-radius: 10px;
   background: #fffaf3;
   font: inherit;
+}
+
+.form textarea {
+  resize: vertical;
+  min-height: 4.5rem;
 }
 
 .input-with-unit {
@@ -246,9 +252,19 @@ h1 {
   margin-top: 12px;
 }
 
-.survey-item p {
+.survey-item p,
+.survey-check p {
   margin: 4px 0 0;
   color: #5c5146;
+}
+
+.form label.survey-check,
+.survey-check {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid #eadfce;
 }
 
 .modal-backdrop {

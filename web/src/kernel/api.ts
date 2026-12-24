@@ -1,4 +1,5 @@
 import type { Habit, HabitDayItem, HabitFormState } from "../modules/habits/types";
+import type { Task, TaskStatus } from "../modules/tasks/types";
 
 export type DayLane = {
   module: string;
@@ -114,4 +115,66 @@ export function habitItems(lane: DayLane | undefined): HabitDayItem[] {
 
 export function habitPrompts(section: ReviewSection | undefined): HabitDayItem[] {
   return (section?.prompts ?? []) as HabitDayItem[];
+}
+
+export function fetchTasks() {
+  return request<{ tasks: Task[] }>("/api/tasks");
+}
+
+export function createTask(form: {
+  title: string;
+  description: string;
+  location: string;
+  dueDate: string;
+}) {
+  return request<{ task: Task }>("/api/tasks", {
+    method: "POST",
+    body: JSON.stringify({
+      title: form.title,
+      description: form.description || null,
+      location: form.location || null,
+      dueDate: form.dueDate || null,
+    }),
+  });
+}
+
+export function updateTask(
+  id: string,
+  form: {
+    title: string;
+    description: string;
+    location: string;
+    dueDate: string;
+  },
+) {
+  return request<{ task: Task }>(`/api/tasks/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      title: form.title,
+      description: form.description || null,
+      location: form.location || null,
+      dueDate: form.dueDate || null,
+    }),
+  });
+}
+
+export function setTaskStatus(id: string, status: TaskStatus, date: string) {
+  return request<{ task: Task }>(`/api/tasks/${id}/status`, {
+    method: "POST",
+    body: JSON.stringify({ status, date }),
+  });
+}
+
+export function deleteTask(id: string) {
+  return request<{ ok: true }>(`/api/tasks/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function taskItems(lane: { items: unknown[] } | undefined): Task[] {
+  return (lane?.items ?? []) as Task[];
+}
+
+export function taskPrompts(section: ReviewSection | undefined): Task[] {
+  return (section?.prompts ?? []) as Task[];
 }

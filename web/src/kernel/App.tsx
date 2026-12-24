@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { HabitsPage } from "../modules/habits/HabitsPage";
+import { TasksPage } from "../modules/tasks/TasksPage";
 import { PlaceholderPage } from "./PlaceholderPage";
 import { ReviewPage } from "./ReviewPage";
 import { TodayPage } from "./TodayPage";
@@ -70,15 +71,7 @@ export function App() {
               />
             }
           />
-          <Route
-            path="/tasks"
-            element={
-              <PlaceholderPage
-                title="Tasks"
-                body="Dated tasks and the undated inbox will live here."
-              />
-            }
-          />
+          <Route path="/tasks" element={<TasksPage />} />
           <Route
             path="/fitness"
             element={
