@@ -51,6 +51,19 @@ export function habitToForm(habit: Habit): HabitFormState {
   };
 }
 
+export function formatClockTime(value: string): string {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) {
+    return value;
+  }
+
+  const hours = Number(match[1]);
+  const minutes = match[2];
+  const period = hours >= 12 ? "PM" : "AM";
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${hour12}:${minutes} ${period}`;
+}
+
 export function formatHabitValue(habit: HabitDayItem): string {
   if (!habit.logged || habit.value == null) {
     return "";
@@ -59,7 +72,7 @@ export function formatHabitValue(habit: HabitDayItem): string {
     return habit.value === "true" ? "Yes" : "No";
   }
   if (habit.kind === "time") {
-    return habit.value;
+    return formatClockTime(habit.value);
   }
   if (habit.kind === "duration") {
     return `${habit.value} min`;
@@ -75,4 +88,10 @@ export function cadenceLabel(habit: Habit): string {
     return "Weekdays";
   }
   return habit.days.map((day) => weekdayLabels[day]).join(", ");
+}
+
+export function habitScheduleLabel(habit: Habit): string {
+  return habit.time
+    ? `${cadenceLabel(habit)} · ${formatClockTime(habit.time)}`
+    : cadenceLabel(habit);
 }

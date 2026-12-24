@@ -129,7 +129,7 @@ h1 {
   gap: 6px;
 }
 
-.form input,
+.form input:not([type="checkbox"]),
 .form select,
 .survey-item input {
   width: 100%;
@@ -140,16 +140,42 @@ h1 {
   font: inherit;
 }
 
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-with-unit input {
+  flex: 1;
+}
+
+.input-with-unit span {
+  color: #5c5146;
+  white-space: nowrap;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
+.form label.check,
 .check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 10px;
+  width: fit-content;
+}
+
+.check input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: #2f5d50;
 }
 
 .day-picks {

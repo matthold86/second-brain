@@ -173,12 +173,15 @@ export function ReviewPage() {
                 </button>
               </div>
             ) : (
-              <input
-                type={habit.kind === "time" ? "time" : "number"}
-                min={habit.kind === "time" ? undefined : 0}
-                value={answers[habit.id] ?? ""}
-                onChange={(event) => setAnswer(habit.id, event.target.value)}
-              />
+              <span className={habit.kind === "duration" ? "input-with-unit" : undefined}>
+                <input
+                  type={habit.kind === "time" ? "time" : "number"}
+                  min={habit.kind === "time" ? undefined : 0}
+                  value={answers[habit.id] ?? ""}
+                  onChange={(event) => setAnswer(habit.id, event.target.value)}
+                />
+                {habit.kind === "duration" ? <span>min</span> : null}
+              </span>
             )}
           </div>
         ))}

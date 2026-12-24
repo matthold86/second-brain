@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { saveHabitLog } from "../../kernel/api";
-import type { HabitDayItem } from "./types";
+import { formatClockTime, type HabitDayItem } from "./types";
 
 type HabitLogModalProps = {
   habit: HabitDayItem;
@@ -47,7 +47,7 @@ export function HabitLogModal({ habit, date, onClose, onSaved }: HabitLogModalPr
         <p className="eyebrow">Today</p>
         <h2 id="habit-log-title">{habit.name}</h2>
         <p className="lede">
-          {habit.time ? `Scheduled ${habit.time}` : "No scheduled time"}
+          {habit.time ? `Scheduled ${formatClockTime(habit.time)}` : "No scheduled time"}
         </p>
 
         <form className="form" onSubmit={onSubmit}>
@@ -78,12 +78,15 @@ export function HabitLogModal({ habit, date, onClose, onSaved }: HabitLogModalPr
           ) : (
             <label>
               Result
-              <input
-                type={habit.kind === "time" ? "time" : "number"}
-                min={habit.kind === "time" ? undefined : 0}
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-              />
+              <span className={habit.kind === "duration" ? "input-with-unit" : undefined}>
+                <input
+                  type={habit.kind === "time" ? "time" : "number"}
+                  min={habit.kind === "time" ? undefined : 0}
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                />
+                {habit.kind === "duration" ? <span>min</span> : null}
+              </span>
             </label>
           )}
 

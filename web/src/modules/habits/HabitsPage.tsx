@@ -6,8 +6,8 @@ import {
   updateHabit,
 } from "../../kernel/api";
 import {
-  cadenceLabel,
   emptyHabitForm,
+  habitScheduleLabel,
   habitToForm,
   weekdayLabels,
   type Habit,
@@ -193,8 +193,7 @@ export function HabitsPage() {
               <div>
                 <strong>{habit.name}</strong>
                 <p>
-                  {cadenceLabel(habit)}
-                  {habit.time ? ` · ${habit.time}` : ""}
+                  {habitScheduleLabel(habit)}
                   {` · ${habit.kind}`}
                 </p>
               </div>

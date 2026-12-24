@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { HabitLogModal } from "../modules/habits/HabitLogModal";
-import { formatHabitValue, type HabitDayItem } from "../modules/habits/types";
+import {
+  formatHabitValue,
+  habitScheduleLabel,
+  type HabitDayItem,
+} from "../modules/habits/types";
 import { fetchDay, habitItems, todayDate, type DayPayload } from "./api";
 
 const emptyCopy: Record<string, string> = {
@@ -82,7 +86,7 @@ export function TodayPage() {
                       <li key={habit.id}>
                         <div>
                           <strong>{habit.name}</strong>
-                          <p>{habit.time ? habit.time : "Anytime"}</p>
+                          <p>{habitScheduleLabel(habit)}</p>
                         </div>
                         <div className="habit-day-actions">
                           {result ? (
