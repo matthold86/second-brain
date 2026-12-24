@@ -8,6 +8,7 @@ import {
   type Habit,
   type HabitDayItem,
 } from "../modules/habits/types";
+import { TaskEditModal } from "../modules/tasks/TaskEditModal";
 import { taskMetaLabel, type Task } from "../modules/tasks/types";
 import {
   fetchDay,
@@ -30,6 +31,7 @@ export function TodayPage() {
   const [day, setDay] = useState<DayPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<HabitDayItem | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const date = todayDate();
 
   async function load() {
@@ -147,6 +149,13 @@ export function TodayPage() {
                         >
                           {task.status === "done" ? "Reopen" : "Done"}
                         </button>
+                        <button
+                          className="button secondary"
+                          type="button"
+                          onClick={() => setEditingTask(task)}
+                        >
+                          Edit
+                        </button>
                       </div>
                     </li>
                   ))}
@@ -180,6 +189,17 @@ export function TodayPage() {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
+            load().catch(() => setError("Could not reload today."));
+          }}
+        />
+      ) : null}
+
+      {editingTask ? (
+        <TaskEditModal
+          task={editingTask}
+          onClose={() => setEditingTask(null)}
+          onSaved={() => {
+            setEditingTask(null);
             load().catch(() => setError("Could not reload today."));
           }}
         />

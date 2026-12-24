@@ -221,6 +221,7 @@ h1 {
 .habit-day-list p {
   margin: 4px 0 0;
   color: #5c5146;
+  white-space: pre-wrap;
 }
 
 .pill {
@@ -256,6 +257,7 @@ h1 {
 .survey-check p {
   margin: 4px 0 0;
   color: #5c5146;
+  white-space: pre-wrap;
 }
 
 .form label.survey-check,
@@ -274,11 +276,14 @@ h1 {
   display: grid;
   place-items: center;
   padding: 20px;
+  overflow: auto;
   z-index: 20;
 }
 
 .modal {
-  width: min(420px, 100%);
+  width: min(460px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
   background: #fbf6ee;
   border: 1px solid #e0d2be;
   border-radius: 18px;
