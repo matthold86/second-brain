@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { HabitLogModal } from "../modules/habits/HabitLogModal";
 import { formatHabitValue, type HabitDayItem } from "../modules/habits/types";
 import { fetchDay, habitItems, todayDate, type DayPayload } from "./api";
 
@@ -14,11 +15,16 @@ const emptyCopy: Record<string, string> = {
 export function TodayPage() {
   const [day, setDay] = useState<DayPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<HabitDayItem | null>(null);
+  const date = todayDate();
+
+  async function load() {
+    const payload = await fetchDay(date);
+    setDay(payload);
+  }
 
   useEffect(() => {
-    fetchDay(todayDate())
-      .then(setDay)
-      .catch(() => setError("Could not load today. Is the server running?"));
+    load().catch(() => setError("Could not load today. Is the server running?"));
   }, []);
 
   if (error) {
@@ -70,17 +76,31 @@ export function TodayPage() {
               </div>
               {lane.module === "habits" && habits.length > 0 ? (
                 <ul className="habit-day-list">
-                  {habits.map((habit: HabitDayItem) => (
-                    <li key={habit.id}>
-                      <div>
-                        <strong>{habit.name}</strong>
-                        <p>{habit.time ? habit.time : "Anytime"}</p>
-                      </div>
-                      <span className={habit.logged ? "pill done" : "pill"}>
-                        {formatHabitValue(habit)}
-                      </span>
-                    </li>
-                  ))}
+                  {habits.map((habit: HabitDayItem) => {
+                    const result = formatHabitValue(habit);
+                    return (
+                      <li key={habit.id}>
+                        <div>
+                          <strong>{habit.name}</strong>
+                          <p>{habit.time ? habit.time : "Anytime"}</p>
+                        </div>
+                        <div className="habit-day-actions">
+                          {result ? (
+                            <span className="pill done">{result}</span>
+                          ) : (
+                            <span className="blank-result"> </span>
+                          )}
+                          <button
+                            className="button secondary"
+                            type="button"
+                            onClick={() => setEditing(habit)}
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : lane.items.length === 0 ? (
                 <p className="empty">{emptyCopy[lane.module] ?? "Nothing here yet."}</p>
@@ -89,6 +109,18 @@ export function TodayPage() {
           );
         })}
       </div>
+
+      {editing ? (
+        <HabitLogModal
+          habit={editing}
+          date={date}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            load().catch(() => setError("Could not reload today."));
+          }}
+        />
+      ) : null}
     </div>
   );
 }

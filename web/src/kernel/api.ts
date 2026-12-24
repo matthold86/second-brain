@@ -97,6 +97,17 @@ export function archiveHabit(id: string) {
   });
 }
 
+export function saveHabitLog(
+  id: string,
+  date: string,
+  value: string | boolean | null,
+) {
+  return request<{ habit: HabitDayItem }>(`/api/habits/${id}/logs/${date}`, {
+    method: "PUT",
+    body: JSON.stringify({ value }),
+  });
+}
+
 export function habitItems(lane: DayLane | undefined): HabitDayItem[] {
   return (lane?.items ?? []) as HabitDayItem[];
 }

@@ -13,15 +13,7 @@ type AnswerMap = Record<string, string>;
 
 function initialAnswers(prompts: HabitDayItem[]): AnswerMap {
   return Object.fromEntries(
-    prompts.map((habit) => {
-      if (habit.value != null) {
-        return [habit.id, habit.value];
-      }
-      if (habit.kind === "boolean") {
-        return [habit.id, ""];
-      }
-      return [habit.id, habit.time ?? ""];
-    }),
+    prompts.map((habit) => [habit.id, habit.value ?? ""]),
   );
 }
 
@@ -43,7 +35,8 @@ export function ReviewPage() {
           payload.sections.find((section) => section.module === "habits"),
         );
         setAnswers(initialAnswers(habits));
-        setDone(Boolean(payload.completedAt));
+        setDone(false);
+        setStep(0);
       })
       .catch(() => setError("Could not load the survey."));
   }, [date]);
@@ -66,28 +59,11 @@ export function ReviewPage() {
     setAnswers((current) => ({ ...current, [id]: value }));
   }
 
-  function currentStepComplete() {
-    const current = steps[step];
-    if (!current) {
-      return true;
-    }
-    return current.habits.every((habit) => answers[habit.id] !== "");
-  }
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (step < steps.length - 1) {
-      if (!currentStepComplete()) {
-        setError("Answer each item before continuing.");
-        return;
-      }
       setError(null);
       setStep(step + 1);
-      return;
-    }
-
-    if (!currentStepComplete()) {
-      setError("Answer each item before submitting.");
       return;
     }
 
@@ -98,9 +74,11 @@ export function ReviewPage() {
         habits: prompts.map((habit) => ({
           habitId: habit.id,
           value:
-            habit.kind === "boolean"
-              ? answers[habit.id] === "true"
-              : answers[habit.id],
+            answers[habit.id] === ""
+              ? null
+              : habit.kind === "boolean"
+                ? answers[habit.id] === "true"
+                : answers[habit.id],
         })),
       });
       setDone(true);
@@ -139,7 +117,14 @@ export function ReviewPage() {
           <Link className="button" to="/">
             Back to Today
           </Link>
-          <button className="button secondary" type="button" onClick={() => setDone(false)}>
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => {
+              setDone(false);
+              setStep(0);
+            }}
+          >
             Edit answers
           </button>
         </div>
@@ -156,7 +141,7 @@ export function ReviewPage() {
       <p className="lede">
         {steps.length === 0
           ? "No habit questions are due for this day."
-          : `Step ${step + 1} of ${steps.length}: ${current?.title}`}
+          : `Step ${step + 1} of ${steps.length}: ${current?.title}. Leave anything blank if it is not done yet.`}
       </p>
 
       <form className="form" onSubmit={onSubmit}>
@@ -179,6 +164,13 @@ export function ReviewPage() {
                 >
                   No
                 </button>
+                <button
+                  type="button"
+                  className={answers[habit.id] === "" ? "button" : "button secondary"}
+                  onClick={() => setAnswer(habit.id, "")}
+                >
+                  Blank
+                </button>
               </div>
             ) : (
               <input
@@ -186,7 +178,6 @@ export function ReviewPage() {
                 min={habit.kind === "time" ? undefined : 0}
                 value={answers[habit.id] ?? ""}
                 onChange={(event) => setAnswer(habit.id, event.target.value)}
-                required
               />
             )}
           </div>

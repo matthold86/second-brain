@@ -202,6 +202,34 @@ h1 {
   background: #d5e4dc;
 }
 
+.habit-day-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.blank-result {
+  min-width: 2.5rem;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(34, 28, 22, 0.35);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.modal {
+  width: min(420px, 100%);
+  background: #fbf6ee;
+  border: 1px solid #e0d2be;
+  border-radius: 18px;
+  padding: 20px;
+}
+
 .error {
   color: #8a3b2a;
   margin: 0;
@@ -287,6 +315,11 @@ h1 {
   .habit-day-list li {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .habit-day-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   h1 {

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { isCalendarDate } from "../../kernel/dates.js";
 import {
   archiveHabit,
   createHabit,
@@ -6,6 +7,7 @@ import {
   isHabitCadence,
   isHabitKind,
   listHabits,
+  saveHabitLog,
   updateHabit,
 } from "./store.js";
 import type { HabitInput } from "./types.js";
@@ -77,6 +79,27 @@ habitsRoutes.patch("/:id", async (c) => {
     return c.json({ error: "Habit not found." }, 404);
   }
   return c.json({ habit });
+});
+
+habitsRoutes.put("/:id/logs/:date", async (c) => {
+  const date = c.req.param("date");
+  if (!isCalendarDate(date)) {
+    return c.json({ error: "Date must be YYYY-MM-DD." }, 400);
+  }
+
+  const body = (await c.req.json()) as { value?: unknown };
+  try {
+    const habit = saveHabitLog(
+      c.req.param("id"),
+      date,
+      (body.value ?? null) as string | boolean | number | null,
+    );
+    return c.json({ habit });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not save habit.";
+    const status = message === "Habit is not due on this date." ? 404 : 400;
+    return c.json({ error: message }, status);
+  }
 });
 
 habitsRoutes.post("/:id/archive", (c) => {

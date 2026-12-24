@@ -172,6 +172,10 @@ export function archiveHabit(id: string): HabitRecord | null {
   return getHabit(id);
 }
 
+function isBlankAnswer(value: HabitReviewAnswer["value"]): boolean {
+  return value == null || value === "";
+}
+
 function normalizeAnswer(habit: HabitRecord, value: HabitReviewAnswer["value"]): string {
   if (habit.kind === "boolean") {
     if (value === true || value === "true" || value === "yes") {
@@ -197,20 +201,52 @@ function normalizeAnswer(habit: HabitRecord, value: HabitReviewAnswer["value"]):
   return String(numeric);
 }
 
+function clearHabitLog(habitId: string, date: string) {
+  sqlite.prepare("DELETE FROM habit_logs WHERE habit_id = ? AND date = ?").run(habitId, date);
+}
+
+function upsertHabitLog(habitId: string, date: string, value: string) {
+  sqlite
+    .prepare(
+      `INSERT INTO habit_logs (id, habit_id, date, value)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(habit_id, date) DO UPDATE SET value = excluded.value`,
+    )
+    .run(randomUUID(), habitId, date, value);
+}
+
+export function saveHabitLog(
+  habitId: string,
+  date: string,
+  value: HabitReviewAnswer["value"],
+): HabitDayItem {
+  const habit = dueHabitsForDate(date).find((item) => item.id === habitId);
+  if (!habit) {
+    throw new Error("Habit is not due on this date.");
+  }
+
+  if (isBlankAnswer(value)) {
+    clearHabitLog(habitId, date);
+  } else {
+    upsertHabitLog(habitId, date, normalizeAnswer(habit, value));
+  }
+
+  return dueHabitsForDate(date).find((item) => item.id === habitId)!;
+}
+
 export function saveHabitAnswers(date: string, answers: HabitReviewAnswer[]) {
   const due = new Map(dueHabitsForDate(date).map((habit) => [habit.id, habit]));
-  const upsert = sqlite.prepare(
-    `INSERT INTO habit_logs (id, habit_id, date, value)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(habit_id, date) DO UPDATE SET value = excluded.value`,
-  );
 
   for (const answer of answers) {
     const habit = due.get(answer.habitId);
     if (!habit || !habit.includeInReview) {
       continue;
     }
-    upsert.run(randomUUID(), habit.id, date, normalizeAnswer(habit, answer.value));
+    if (isBlankAnswer(answer.value)) {
+      clearHabitLog(habit.id, date);
+      continue;
+    }
+    upsertHabitLog(habit.id, date, normalizeAnswer(habit, answer.value));
   }
 }
 

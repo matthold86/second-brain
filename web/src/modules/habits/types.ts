@@ -53,7 +53,7 @@ export function habitToForm(habit: Habit): HabitFormState {
 
 export function formatHabitValue(habit: HabitDayItem): string {
   if (!habit.logged || habit.value == null) {
-    return "Open";
+    return "";
   }
   if (habit.kind === "boolean") {
     return habit.value === "true" ? "Yes" : "No";
