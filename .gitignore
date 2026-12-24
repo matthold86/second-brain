@@ -1,0 +1,9 @@
+node_modules
+dist
+server/dist
+web/dist
+data/*.db
+data/*.db-*
+.env
+.DS_Store
+*.log

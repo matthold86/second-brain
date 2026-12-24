@@ -1,0 +1,217 @@
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import type { HabitDayItem } from "../modules/habits/types";
+import {
+  fetchReview,
+  habitPrompts,
+  saveReview,
+  todayDate,
+  type ReviewPayload,
+} from "./api";
+
+type AnswerMap = Record<string, string>;
+
+function initialAnswers(prompts: HabitDayItem[]): AnswerMap {
+  return Object.fromEntries(
+    prompts.map((habit) => {
+      if (habit.value != null) {
+        return [habit.id, habit.value];
+      }
+      if (habit.kind === "boolean") {
+        return [habit.id, ""];
+      }
+      return [habit.id, habit.time ?? ""];
+    }),
+  );
+}
+
+export function ReviewPage() {
+  const [params] = useSearchParams();
+  const date = params.get("date") || todayDate();
+  const [review, setReview] = useState<ReviewPayload | null>(null);
+  const [answers, setAnswers] = useState<AnswerMap>({});
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    fetchReview(date)
+      .then((payload) => {
+        setReview(payload);
+        const habits = habitPrompts(
+          payload.sections.find((section) => section.module === "habits"),
+        );
+        setAnswers(initialAnswers(habits));
+        setDone(Boolean(payload.completedAt));
+      })
+      .catch(() => setError("Could not load the survey."));
+  }, [date]);
+
+  const prompts = useMemo(
+    () =>
+      habitPrompts(review?.sections.find((section) => section.module === "habits")),
+    [review],
+  );
+  const timeHabits = prompts.filter((habit) => habit.kind === "time");
+  const otherHabits = prompts.filter((habit) => habit.kind !== "time");
+  const steps = [
+    ...(timeHabits.length > 0 ? [{ id: "times", title: "Times", habits: timeHabits }] : []),
+    ...(otherHabits.length > 0
+      ? [{ id: "habits", title: "Habits", habits: otherHabits }]
+      : []),
+  ];
+
+  function setAnswer(id: string, value: string) {
+    setAnswers((current) => ({ ...current, [id]: value }));
+  }
+
+  function currentStepComplete() {
+    const current = steps[step];
+    if (!current) {
+      return true;
+    }
+    return current.habits.every((habit) => answers[habit.id] !== "");
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (step < steps.length - 1) {
+      if (!currentStepComplete()) {
+        setError("Answer each item before continuing.");
+        return;
+      }
+      setError(null);
+      setStep(step + 1);
+      return;
+    }
+
+    if (!currentStepComplete()) {
+      setError("Answer each item before submitting.");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    try {
+      await saveReview(date, {
+        habits: prompts.map((habit) => ({
+          habitId: habit.id,
+          value:
+            habit.kind === "boolean"
+              ? answers[habit.id] === "true"
+              : answers[habit.id],
+        })),
+      });
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the survey.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (error && !review) {
+    return (
+      <section className="panel">
+        <h1>Evening survey</h1>
+        <p className="lede">{error}</p>
+      </section>
+    );
+  }
+
+  if (!review) {
+    return (
+      <section className="panel">
+        <h1>Evening survey</h1>
+        <p className="lede">Loading…</p>
+      </section>
+    );
+  }
+
+  if (done) {
+    return (
+      <section className="panel">
+        <p className="eyebrow">Evening survey</p>
+        <h1>{review.label}</h1>
+        <p className="lede">Saved. Today is updated with these answers.</p>
+        <div className="actions">
+          <Link className="button" to="/">
+            Back to Today
+          </Link>
+          <button className="button secondary" type="button" onClick={() => setDone(false)}>
+            Edit answers
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const current = steps[step];
+
+  return (
+    <section className="panel">
+      <p className="eyebrow">Evening survey</p>
+      <h1>{review.label}</h1>
+      <p className="lede">
+        {steps.length === 0
+          ? "No habit questions are due for this day."
+          : `Step ${step + 1} of ${steps.length}: ${current?.title}`}
+      </p>
+
+      <form className="form" onSubmit={onSubmit}>
+        {current?.habits.map((habit) => (
+          <div key={habit.id} className="survey-item">
+            <strong>{habit.name}</strong>
+            {habit.kind === "boolean" ? (
+              <div className="actions">
+                <button
+                  type="button"
+                  className={answers[habit.id] === "true" ? "button" : "button secondary"}
+                  onClick={() => setAnswer(habit.id, "true")}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  className={answers[habit.id] === "false" ? "button" : "button secondary"}
+                  onClick={() => setAnswer(habit.id, "false")}
+                >
+                  No
+                </button>
+              </div>
+            ) : (
+              <input
+                type={habit.kind === "time" ? "time" : "number"}
+                min={habit.kind === "time" ? undefined : 0}
+                value={answers[habit.id] ?? ""}
+                onChange={(event) => setAnswer(habit.id, event.target.value)}
+                required
+              />
+            )}
+          </div>
+        ))}
+
+        {error ? <p className="error">{error}</p> : null}
+
+        <div className="actions">
+          {step > 0 ? (
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => {
+                setError(null);
+                setStep(step - 1);
+              }}
+            >
+              Back
+            </button>
+          ) : null}
+          <button className="button" type="submit" disabled={saving || steps.length === 0}>
+            {saving ? "Saving…" : step < steps.length - 1 ? "Continue" : "Submit"}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

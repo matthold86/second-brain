@@ -1,0 +1,78 @@
+export type HabitKind = "boolean" | "time" | "duration" | "count";
+export type HabitCadence = "daily" | "weekdays" | "custom";
+
+export type Habit = {
+  id: string;
+  name: string;
+  kind: HabitKind;
+  cadence: HabitCadence;
+  days: number[];
+  time: string | null;
+  includeInReview: boolean;
+  archived: boolean;
+  sortOrder: number;
+};
+
+export type HabitDayItem = Habit & {
+  value: string | null;
+  logged: boolean;
+};
+
+export type HabitFormState = {
+  name: string;
+  kind: HabitKind;
+  cadence: HabitCadence;
+  days: number[];
+  time: string;
+  includeInReview: boolean;
+};
+
+export const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export function emptyHabitForm(): HabitFormState {
+  return {
+    name: "",
+    kind: "boolean",
+    cadence: "daily",
+    days: [1, 2, 3, 4, 5],
+    time: "",
+    includeInReview: true,
+  };
+}
+
+export function habitToForm(habit: Habit): HabitFormState {
+  return {
+    name: habit.name,
+    kind: habit.kind,
+    cadence: habit.cadence,
+    days: habit.days.length > 0 ? habit.days : [1, 2, 3, 4, 5],
+    time: habit.time ?? "",
+    includeInReview: habit.includeInReview,
+  };
+}
+
+export function formatHabitValue(habit: HabitDayItem): string {
+  if (!habit.logged || habit.value == null) {
+    return "Open";
+  }
+  if (habit.kind === "boolean") {
+    return habit.value === "true" ? "Yes" : "No";
+  }
+  if (habit.kind === "time") {
+    return habit.value;
+  }
+  if (habit.kind === "duration") {
+    return `${habit.value} min`;
+  }
+  return habit.value;
+}
+
+export function cadenceLabel(habit: Habit): string {
+  if (habit.cadence === "daily") {
+    return "Daily";
+  }
+  if (habit.cadence === "weekdays") {
+    return "Weekdays";
+  }
+  return habit.days.map((day) => weekdayLabels[day]).join(", ");
+}

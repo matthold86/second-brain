@@ -1,0 +1,295 @@
+:root {
+  color: #221c16;
+  background: #efe6d6;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  line-height: 1.45;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 28px 20px;
+  background: #e4d7c3;
+  border-right: 1px solid #d3c3ab;
+}
+
+.brand {
+  margin-bottom: 28px;
+}
+
+.brand strong {
+  display: block;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 1.6rem;
+}
+
+.nav-link {
+  display: block;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.nav-link.active,
+.nav-link:hover {
+  background: #f7f0e4;
+}
+
+.content {
+  padding: 36px 40px 64px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: #6d5d4b;
+}
+
+h1,
+h2 {
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-weight: 600;
+  margin: 0;
+}
+
+h1 {
+  font-size: 2.4rem;
+}
+
+.lede,
+.empty {
+  color: #5c5146;
+}
+
+.button {
+  display: inline-block;
+  margin-top: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #2f5d50;
+  color: #f7f0e4;
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.button.secondary {
+  background: #e4d7c3;
+  color: #221c16;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.stack {
+  display: grid;
+  gap: 20px;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.form label,
+.survey-item {
+  display: grid;
+  gap: 6px;
+}
+
+.form input,
+.form select,
+.survey-item input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d3c3ab;
+  border-radius: 10px;
+  background: #fffaf3;
+  font: inherit;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.habit-list,
+.habit-day-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+
+.habit-list li,
+.habit-day-list li,
+.survey-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #eadfce;
+}
+
+.habit-list p,
+.habit-day-list p {
+  margin: 4px 0 0;
+  color: #5c5146;
+}
+
+.pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e4d7c3;
+  white-space: nowrap;
+}
+
+.pill.done {
+  background: #d5e4dc;
+}
+
+.error {
+  color: #8a3b2a;
+  margin: 0;
+}
+
+.survey-item {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.today-header {
+  margin-bottom: 28px;
+}
+
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.lane,
+.panel {
+  background: #fbf6ee;
+  border: 1px solid #e0d2be;
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.lane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.lane-head span {
+  color: #6d5d4b;
+}
+
+.review-steps {
+  padding-left: 20px;
+}
+
+.review-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eadfce;
+}
+
+@media (max-width: 800px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid #d3c3ab;
+  }
+
+  .sidebar nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .nav-link {
+    white-space: nowrap;
+    margin-bottom: 0;
+  }
+
+  .content {
+    padding: 24px 16px 48px;
+  }
+
+  .lanes,
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .habit-list li,
+  .habit-day-list li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+}
