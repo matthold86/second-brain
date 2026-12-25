@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { updateTask } from "../../kernel/api";
+import { deleteTask, updateTask } from "../../kernel/api";
 import { taskMetaLabel, type Task } from "./types";
 
 type TaskEditModalProps = {
@@ -15,6 +15,8 @@ export function TaskEditModal({ task, onClose, onSaved }: TaskEditModalProps) {
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const busy = saving || deleting;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -27,6 +29,19 @@ export function TaskEditModal({ task, onClose, onSaved }: TaskEditModalProps) {
       setError(err instanceof Error ? err.message : "Could not save task.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function onDelete() {
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteTask(task.id);
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete task.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -84,11 +99,14 @@ export function TaskEditModal({ task, onClose, onSaved }: TaskEditModalProps) {
           {error ? <p className="error">{error}</p> : null}
 
           <div className="actions">
-            <button className="button" type="submit" disabled={saving}>
+            <button className="button" type="submit" disabled={busy}>
               {saving ? "Saving…" : "Save"}
             </button>
-            <button className="button secondary" type="button" onClick={onClose}>
+            <button className="button secondary" type="button" onClick={onClose} disabled={busy}>
               Cancel
+            </button>
+            <button className="button secondary" type="button" onClick={onDelete} disabled={busy}>
+              {deleting ? "Deleting…" : "Delete"}
             </button>
           </div>
         </form>

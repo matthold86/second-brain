@@ -6,7 +6,7 @@ import {
   type Habit,
   type HabitDayItem,
 } from "../modules/habits/types";
-import { taskMetaLabel, type Task } from "../modules/tasks/types";
+import { isTaskOverdue, taskDueLabel, type Task } from "../modules/tasks/types";
 import {
   fetchReview,
   habitPrompts,
@@ -264,8 +264,9 @@ export function ReviewPage() {
                 />
                 <span>
                   <strong>{task.title}</strong>
-                  <p>{taskMetaLabel(task)}</p>
-                  {task.description ? <p>{task.description}</p> : null}
+                  <p className={isTaskOverdue(task, date) ? "task-due overdue" : "task-due"}>
+                    {taskDueLabel(task, date)}
+                  </p>
                 </span>
               </label>
             ))}

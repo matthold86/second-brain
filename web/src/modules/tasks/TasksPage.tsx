@@ -154,7 +154,8 @@ export function TasksPage() {
         <p className="eyebrow">Tasks</p>
         <h1>Task board</h1>
         <p className="lede">
-          Dated tasks show up on that day. Inbox tasks stay here until you close them.
+          Add and manage tasks here. Today shows every open task, including overdue and inbox
+          items.
         </p>
       </header>
 
@@ -207,9 +208,18 @@ export function TasksPage() {
               {saving ? "Saving…" : editingId ? "Save changes" : "Add task"}
             </button>
             {editingId ? (
-              <button className="button secondary" type="button" onClick={resetForm}>
-                Cancel
-              </button>
+              <>
+                <button className="button secondary" type="button" onClick={resetForm}>
+                  Cancel
+                </button>
+                <button
+                  className="button secondary"
+                  type="button"
+                  onClick={() => remove(editingId)}
+                >
+                  Delete
+                </button>
+              </>
             ) : null}
           </div>
         </form>

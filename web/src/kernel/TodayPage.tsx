@@ -8,8 +8,9 @@ import {
   type Habit,
   type HabitDayItem,
 } from "../modules/habits/types";
+import { TaskCreateModal } from "../modules/tasks/TaskCreateModal";
 import { TaskEditModal } from "../modules/tasks/TaskEditModal";
-import { taskMetaLabel, type Task } from "../modules/tasks/types";
+import { isTaskOverdue, taskTodayDueLabel, type Task } from "../modules/tasks/types";
 import {
   fetchDay,
   habitItems,
@@ -23,7 +24,7 @@ const emptyCopy: Record<string, string> = {
   habits: "No habits are scheduled today.",
   meals: "Breakfast, lunch, and dinner slots will land here.",
   fitness: "A planned run will land here.",
-  tasks: "No tasks are dated for today.",
+  tasks: "No open tasks.",
   reading: "Today's reading check will land here.",
 };
 
@@ -32,6 +33,7 @@ export function TodayPage() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<HabitDayItem | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [creatingTask, setCreatingTask] = useState(false);
   const date = todayDate();
 
   async function load() {
@@ -85,11 +87,31 @@ export function TodayPage() {
         {day.lanes.map((lane) => {
           const habits = lane.module === "habits" ? habitItems(lane) : [];
           const tasks = lane.module === "tasks" ? taskItems(lane) : [];
+          const openTasks = tasks.filter((task) => task.status === "open");
+          const completedToday = tasks.filter(
+            (task) => task.status === "done" && task.completedOn === date,
+          );
           return (
-            <section key={lane.module} className="lane">
+            <section
+              key={lane.module}
+              className={lane.module === "tasks" ? "lane span-all" : "lane"}
+            >
               <div className="lane-head">
                 <h2>{lane.title}</h2>
-                <span>{lane.items.length}</span>
+                {lane.module === "tasks" ? (
+                  <div className="lane-head-actions">
+                    <span>{openTasks.length}</span>
+                    <button
+                      className="button secondary"
+                      type="button"
+                      onClick={() => setCreatingTask(true)}
+                    >
+                      New Task
+                    </button>
+                  </div>
+                ) : (
+                  <span>{lane.items.length}</span>
+                )}
               </div>
               {lane.module === "habits" && habits.length > 0 ? (
                 <ul className="habit-day-list">
@@ -119,47 +141,85 @@ export function TodayPage() {
                     );
                   })}
                 </ul>
-              ) : lane.module === "tasks" && tasks.length > 0 ? (
-                <ul className="habit-day-list">
-                  {tasks.map((task: Task) => (
-                    <li key={task.id}>
-                      <div>
-                        <strong>{task.title}</strong>
-                        <p>{taskMetaLabel(task)}</p>
-                        {task.description ? <p>{task.description}</p> : null}
-                      </div>
-                      <div className="habit-day-actions">
-                        {task.status === "done" ? (
-                          <span className="pill done">Done</span>
-                        ) : (
-                          <span className="blank-result"> </span>
-                        )}
-                        <button
-                          className="button secondary"
-                          type="button"
-                          onClick={() => {
-                            setTaskStatus(
-                              task.id,
-                              task.status === "done" ? "open" : "done",
-                              date,
-                            )
-                              .then(() => load())
-                              .catch(() => setError("Could not update task."));
-                          }}
-                        >
-                          {task.status === "done" ? "Reopen" : "Done"}
-                        </button>
-                        <button
-                          className="button secondary"
-                          type="button"
-                          onClick={() => setEditingTask(task)}
-                        >
-                          Edit
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+              ) : lane.module === "tasks" ? (
+                <div className="task-board">
+                  <div className="task-section">
+                    <h3>Open Tasks</h3>
+                    {openTasks.length > 0 ? (
+                      <ul className="habit-day-list">
+                        {openTasks.map((task: Task) => (
+                          <li key={task.id}>
+                            <div>
+                              <strong>{task.title}</strong>
+                              <p className={isTaskOverdue(task, date) ? "task-due overdue" : "task-due"}>
+                                {taskTodayDueLabel(task, date)}
+                              </p>
+                            </div>
+                            <div className="habit-day-actions">
+                              <button
+                                className="button secondary"
+                                type="button"
+                                onClick={() => {
+                                  setTaskStatus(task.id, "done", date)
+                                    .then(() => load())
+                                    .catch(() => setError("Could not update task."));
+                                }}
+                              >
+                                Done
+                              </button>
+                              <button
+                                className="button secondary"
+                                type="button"
+                                onClick={() => setEditingTask(task)}
+                              >
+                                Edit
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="empty">No open tasks.</p>
+                    )}
+                  </div>
+                  <div className="task-section">
+                    <h3>Daily Completion</h3>
+                    {completedToday.length > 0 ? (
+                      <ul className="habit-day-list">
+                        {completedToday.map((task: Task) => (
+                          <li key={task.id}>
+                            <div>
+                              <strong>{task.title}</strong>
+                              <p className="task-due">{taskTodayDueLabel(task, date)}</p>
+                            </div>
+                            <div className="habit-day-actions">
+                              <button
+                                className="button secondary"
+                                type="button"
+                                onClick={() => {
+                                  setTaskStatus(task.id, "open", date)
+                                    .then(() => load())
+                                    .catch(() => setError("Could not update task."));
+                                }}
+                              >
+                                Reopen
+                              </button>
+                              <button
+                                className="button secondary"
+                                type="button"
+                                onClick={() => setEditingTask(task)}
+                              >
+                                Edit
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="empty">Nothing completed today.</p>
+                    )}
+                  </div>
+                </div>
               ) : lane.items.length === 0 ? (
                 <p className="empty">{emptyCopy[lane.module] ?? "Nothing here yet."}</p>
               ) : null}
@@ -200,6 +260,17 @@ export function TodayPage() {
           onClose={() => setEditingTask(null)}
           onSaved={() => {
             setEditingTask(null);
+            load().catch(() => setError("Could not reload today."));
+          }}
+        />
+      ) : null}
+
+      {creatingTask ? (
+        <TaskCreateModal
+          date={date}
+          onClose={() => setCreatingTask(false)}
+          onSaved={() => {
+            setCreatingTask(false);
             load().catch(() => setError("Could not reload today."));
           }}
         />

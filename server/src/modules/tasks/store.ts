@@ -63,20 +63,50 @@ export function getTask(id: string): TaskRecord | null {
   return row ? mapTask(row) : null;
 }
 
+function openTaskRank(task: TaskRecord, date: string): number {
+  if (task.dueDate == null) {
+    return 3;
+  }
+  if (task.dueDate < date) {
+    return 0;
+  }
+  if (task.dueDate === date) {
+    return 1;
+  }
+  return 2;
+}
+
+function compareTasksForDay(left: TaskRecord, right: TaskRecord, date: string): number {
+  const leftDone = left.status === "done" ? 1 : 0;
+  const rightDone = right.status === "done" ? 1 : 0;
+  if (leftDone !== rightDone) {
+    return leftDone - rightDone;
+  }
+
+  if (left.status === "open") {
+    const rankDiff = openTaskRank(left, date) - openTaskRank(right, date);
+    if (rankDiff !== 0) {
+      return rankDiff;
+    }
+  }
+
+  if (left.dueDate && right.dueDate && left.dueDate !== right.dueDate) {
+    return left.dueDate.localeCompare(right.dueDate);
+  }
+  if (left.sortOrder !== right.sortOrder) {
+    return left.sortOrder - right.sortOrder;
+  }
+  return left.createdAt.localeCompare(right.createdAt);
+}
+
 export function tasksForDate(date: string): TaskRecord[] {
-  return listTasks().filter((task) => task.dueDate === date);
+  return listTasks()
+    .filter((task) => task.status === "open" || task.completedOn === date)
+    .sort((left, right) => compareTasksForDay(left, right, date));
 }
 
 export function tasksForReview(date: string): TaskRecord[] {
-  return listTasks().filter((task) => {
-    if (task.dueDate === date) {
-      return true;
-    }
-    if (task.dueDate != null) {
-      return false;
-    }
-    return task.status === "open" || task.completedOn === date;
-  });
+  return tasksForDate(date);
 }
 
 function nextSortOrder(): number {

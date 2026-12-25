@@ -329,6 +329,48 @@ h1 {
   color: #6d5d4b;
 }
 
+.lane-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lane-head-actions .button {
+  padding: 6px 12px;
+}
+
+.lane.span-all {
+  grid-column: 1 / -1;
+}
+
+.task-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 12px;
+}
+
+.task-section {
+  min-height: 240px;
+  padding: 4px 20px 0 0;
+}
+
+.task-section + .task-section {
+  border-left: 1px solid #eadfce;
+  padding: 4px 0 0 20px;
+}
+
+.task-section h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.task-due.overdue {
+  color: #8a3b2a;
+  font-weight: 600;
+}
+
 .review-steps {
   padding-left: 20px;
 }
@@ -367,8 +409,21 @@ h1 {
   }
 
   .lanes,
-  .form-row {
+  .form-row,
+  .task-board {
     grid-template-columns: 1fr;
+  }
+
+  .task-section,
+  .task-section + .task-section {
+    min-height: 180px;
+    padding: 12px 0 0;
+    border-left: 0;
+  }
+
+  .task-section + .task-section {
+    border-top: 1px solid #eadfce;
+    margin-top: 8px;
   }
 
   .habit-list li,
