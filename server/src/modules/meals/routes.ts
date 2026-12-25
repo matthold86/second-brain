@@ -66,7 +66,7 @@ function parseMealInput(body: unknown) {
   }
   const slots = normalizeMealSlots(input.slots);
   if (!slots) {
-    return "Meal type must be breakfast, lunch, or dinner.";
+    return "Meal type must be breakfast, lunch, dinner, or snacks.";
   }
   if (input.notes != null && typeof input.notes !== "string") {
     return "Notes must be text.";
@@ -125,7 +125,7 @@ mealsRoutes.post("/plans/:date/:slot", async (c) => {
     return c.json({ error: "Date must be YYYY-MM-DD." }, 400);
   }
   if (!isMealSlot(slot)) {
-    return c.json({ error: "Slot must be breakfast, lunch, or dinner." }, 400);
+    return c.json({ error: "Slot must be breakfast, lunch, dinner, or snacks." }, 400);
   }
 
   const body = (await c.req.json()) as { mealId?: unknown };

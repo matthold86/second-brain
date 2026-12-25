@@ -1,4 +1,4 @@
-export const mealSlots = ["breakfast", "lunch", "dinner"] as const;
+export const mealSlots = ["breakfast", "lunch", "dinner", "snack"] as const;
 
 export type MealSlot = (typeof mealSlots)[number];
 export type MealAdherence = "followed" | "deviated";
@@ -84,6 +84,9 @@ export function mealToForm(meal: Meal): MealFormState {
 }
 
 export function mealSlotLabel(slot: MealSlot): string {
+  if (slot === "snack") {
+    return "Snacks";
+  }
   return slot[0].toUpperCase() + slot.slice(1);
 }
 

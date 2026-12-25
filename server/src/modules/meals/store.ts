@@ -189,7 +189,7 @@ export function createMeal(input: MealInput): MealRecord {
   }
   const slots = normalizeMealSlots(input.slots);
   if (!slots) {
-    throw new Error("Meal type must be breakfast, lunch, or dinner.");
+    throw new Error("Meal type must be breakfast, lunch, dinner, or snacks.");
   }
 
   const id = randomUUID();
@@ -226,7 +226,7 @@ export function updateMeal(id: string, input: MealInput): MealRecord | null {
   }
   const slots = normalizeMealSlots(input.slots);
   if (!slots) {
-    throw new Error("Meal type must be breakfast, lunch, or dinner.");
+    throw new Error("Meal type must be breakfast, lunch, dinner, or snacks.");
   }
 
   const ingredients = cleanIngredients(input.ingredients);
@@ -305,7 +305,7 @@ export function addMealPlan(date: string, slot: MealSlot, mealId: string): MealS
     throw new Error("Date must be YYYY-MM-DD.");
   }
   if (!isMealSlot(slot)) {
-    throw new Error("Slot must be breakfast, lunch, or dinner.");
+    throw new Error("Slot must be breakfast, lunch, dinner, or snacks.");
   }
 
   const meal = getMeal(mealId);

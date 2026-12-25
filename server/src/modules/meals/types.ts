@@ -1,4 +1,4 @@
-export const mealSlots = ["breakfast", "lunch", "dinner"] as const;
+export const mealSlots = ["breakfast", "lunch", "dinner", "snack"] as const;
 export const mealAdherences = ["followed", "deviated"] as const;
 
 export type MealSlot = (typeof mealSlots)[number];
