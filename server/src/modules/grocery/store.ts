@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { sqlite } from "../../kernel/db.js";
+import { addQuantities, normalizeQuantity } from "../../kernel/quantity.js";
+import { requireStoredIngredient } from "../ingredients/store.js";
 import { getMeal } from "../meals/store.js";
 import type { GroceryItemInput, GroceryItemRecord } from "./types.js";
 
 type GroceryRow = {
   id: string;
+  ingredient_id: string | null;
   name: string;
   quantity: string | null;
   unit: string | null;
@@ -22,9 +25,18 @@ function cleanOptionalText(value: string | null | undefined): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+function cleanUnit(value: string | null | undefined): string | null {
+  return cleanOptionalText(value);
+}
+
+function unitsMatch(left: string | null, right: string | null): boolean {
+  return (left ?? "").trim().toLowerCase() === (right ?? "").trim().toLowerCase();
+}
+
 function mapItem(row: GroceryRow): GroceryItemRecord {
   return {
     id: row.id,
+    ingredientId: row.ingredient_id,
     name: row.name,
     quantity: row.quantity,
     unit: row.unit,
@@ -40,14 +52,6 @@ function nextSortOrder(): number {
     .prepare("SELECT COALESCE(MAX(sort_order), 0) AS max FROM grocery_items")
     .get() as { max: number };
   return row.max + 1;
-}
-
-function parseQuantity(value: string | null): number | null {
-  if (value == null) {
-    return null;
-  }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 export function listGroceryItems(): GroceryItemRecord[] {
@@ -67,39 +71,47 @@ export function getGroceryItem(id: string): GroceryItemRecord | null {
   return row ? mapItem(row) : null;
 }
 
-function findOpenMatch(name: string, unit: string | null): GroceryItemRecord | null {
-  const row = sqlite
+function findOpenMatch(
+  ingredientId: string,
+  unit: string | null,
+  excludeId?: string,
+): GroceryItemRecord | null {
+  const rows = sqlite
     .prepare(
       `SELECT * FROM grocery_items
        WHERE checked = 0
-         AND lower(name) = lower(?)
-         AND ifnull(unit, '') = ifnull(?, '')
-       ORDER BY sort_order ASC
-       LIMIT 1`,
+         AND ingredient_id = ?
+       ORDER BY sort_order ASC, created_at ASC`,
     )
-    .get(name, unit) as GroceryRow | undefined;
-  return row ? mapItem(row) : null;
+    .all(ingredientId) as GroceryRow[];
+
+  const match = rows.find(
+    (row) => row.id !== excludeId && unitsMatch(row.unit, unit),
+  );
+  return match ? mapItem(match) : null;
 }
 
-export function createGroceryItem(input: GroceryItemInput): GroceryItemRecord {
-  const name = input.name.trim();
-  if (name === "") {
-    throw new Error("Name is required.");
-  }
-
+function insertGroceryItem(input: {
+  ingredientId: string;
+  name: string;
+  quantity: string | null;
+  unit: string | null;
+  sourceMealId: string | null;
+}): GroceryItemRecord {
   const id = randomUUID();
   sqlite
     .prepare(
       `INSERT INTO grocery_items (
-        id, name, quantity, unit, source_meal_id, checked, sort_order, created_at
-      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
+        id, ingredient_id, name, quantity, unit, source_meal_id, checked, sort_order, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
     )
     .run(
       id,
-      name,
-      cleanOptionalText(input.quantity),
-      cleanOptionalText(input.unit),
-      input.sourceMealId ?? null,
+      input.ingredientId,
+      input.name,
+      input.quantity,
+      input.unit,
+      input.sourceMealId,
       nextSortOrder(),
       new Date().toISOString(),
     );
@@ -107,34 +119,32 @@ export function createGroceryItem(input: GroceryItemInput): GroceryItemRecord {
   return getGroceryItem(id)!;
 }
 
-export function addOrMergeGroceryItem(input: GroceryItemInput): GroceryItemRecord {
-  const name = input.name.trim();
-  if (name === "") {
-    throw new Error("Name is required.");
-  }
+export function createGroceryItem(input: GroceryItemInput): GroceryItemRecord {
+  return addOrMergeGroceryItem(input);
+}
 
-  const quantity = cleanOptionalText(input.quantity);
-  const unit = cleanOptionalText(input.unit);
-  const existing = findOpenMatch(name, unit);
+export function addOrMergeGroceryItem(input: GroceryItemInput): GroceryItemRecord {
+  const ingredient = requireStoredIngredient({
+    ingredientId: input.ingredientId,
+    name: input.name,
+  });
+
+  const quantity = normalizeQuantity(input.quantity);
+  const unit = cleanUnit(input.unit);
+  const existing = findOpenMatch(ingredient.id, unit);
   if (!existing) {
-    return createGroceryItem({
-      name,
+    return insertGroceryItem({
+      ingredientId: ingredient.id,
+      name: ingredient.name,
       quantity,
       unit,
       sourceMealId: input.sourceMealId ?? null,
     });
   }
 
-  const existingQty = parseQuantity(existing.quantity);
-  const incomingQty = parseQuantity(quantity);
-  const nextQuantity =
-    existingQty != null && incomingQty != null
-      ? String(existingQty + incomingQty)
-      : existing.quantity ?? quantity;
-
   sqlite
-    .prepare("UPDATE grocery_items SET quantity = ? WHERE id = ?")
-    .run(nextQuantity, existing.id);
+    .prepare("UPDATE grocery_items SET quantity = ?, name = ? WHERE id = ?")
+    .run(addQuantities(existing.quantity, quantity), ingredient.name, existing.id);
   return getGroceryItem(existing.id)!;
 }
 
@@ -146,7 +156,11 @@ export function addMealToGrocery(mealId: string): GroceryItemRecord[] {
 
   const run = sqlite.transaction(() => {
     for (const ingredient of meal.ingredients) {
+      if (!ingredient.ingredientId) {
+        throw new Error("Recipe ingredients must come from the ingredient list.");
+      }
       addOrMergeGroceryItem({
+        ingredientId: ingredient.ingredientId,
         name: ingredient.name,
         quantity: ingredient.quantity,
         unit: ingredient.unit,
@@ -167,24 +181,46 @@ export function updateGroceryItem(
     return null;
   }
 
-  const name = input.name === undefined ? existing.name : input.name.trim();
-  if (name === "") {
-    throw new Error("Name is required.");
-  }
+  const ingredient =
+    input.ingredientId !== undefined || input.name !== undefined
+      ? requireStoredIngredient({
+          ingredientId: input.ingredientId,
+          name: input.name ?? existing.name,
+        })
+      : null;
+
+  const nextIngredientId = ingredient?.id ?? existing.ingredientId;
+  const nextName = ingredient?.name ?? existing.name;
+  const nextQuantity =
+    input.quantity === undefined ? existing.quantity : normalizeQuantity(input.quantity);
+  const nextUnit = input.unit === undefined ? existing.unit : cleanUnit(input.unit);
+  const nextChecked = input.checked === undefined ? existing.checked : input.checked;
 
   sqlite
     .prepare(
       `UPDATE grocery_items
-       SET name = ?, quantity = ?, unit = ?, checked = ?
+       SET ingredient_id = ?, name = ?, quantity = ?, unit = ?, checked = ?
        WHERE id = ?`,
     )
     .run(
-      name,
-      input.quantity === undefined ? existing.quantity : cleanOptionalText(input.quantity),
-      input.unit === undefined ? existing.unit : cleanOptionalText(input.unit),
-      input.checked === undefined ? (existing.checked ? 1 : 0) : input.checked ? 1 : 0,
+      nextIngredientId,
+      nextName,
+      nextQuantity,
+      nextUnit,
+      nextChecked ? 1 : 0,
       id,
     );
+
+  if (!nextChecked && nextIngredientId) {
+    const match = findOpenMatch(nextIngredientId, nextUnit, id);
+    if (match) {
+      sqlite
+        .prepare("UPDATE grocery_items SET quantity = ?, name = ? WHERE id = ?")
+        .run(addQuantities(match.quantity, nextQuantity), nextName, match.id);
+      sqlite.prepare("DELETE FROM grocery_items WHERE id = ?").run(id);
+      return getGroceryItem(match.id);
+    }
+  }
 
   return getGroceryItem(id);
 }

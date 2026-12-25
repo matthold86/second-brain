@@ -1,5 +1,6 @@
 export type GroceryItemRecord = {
   id: string;
+  ingredientId: string | null;
   name: string;
   quantity: string | null;
   unit: string | null;
@@ -10,6 +11,7 @@ export type GroceryItemRecord = {
 };
 
 export type GroceryItemInput = {
+  ingredientId?: string | null;
   name: string;
   quantity?: string | null;
   unit?: string | null;

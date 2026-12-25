@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { sqlite } from "../../kernel/db.js";
 import { isCalendarDate } from "../../kernel/dates.js";
+import { normalizeQuantity } from "../../kernel/quantity.js";
+import { resolveIngredient } from "../ingredients/store.js";
 import type {
   MealAdherence,
   MealIngredient,
@@ -26,6 +28,7 @@ type MealRow = {
 type IngredientRow = {
   id: string;
   meal_id: string;
+  ingredient_id: string | null;
   name: string;
   quantity: string | null;
   unit: string | null;
@@ -83,6 +86,7 @@ function parseStoredSlots(value: string): MealSlot[] {
 function mapIngredient(row: IngredientRow): MealIngredient {
   return {
     id: row.id,
+    ingredientId: row.ingredient_id,
     name: row.name,
     quantity: row.quantity,
     unit: row.unit,
@@ -93,9 +97,18 @@ function mapIngredient(row: IngredientRow): MealIngredient {
 function ingredientsForMeal(mealId: string): MealIngredient[] {
   const rows = sqlite
     .prepare(
-      `SELECT * FROM meal_ingredients
-       WHERE meal_id = ?
-       ORDER BY sort_order ASC, name ASC`,
+      `SELECT
+         meal_ingredients.id,
+         meal_ingredients.meal_id,
+         meal_ingredients.ingredient_id,
+         COALESCE(ingredients.name, meal_ingredients.name) AS name,
+         meal_ingredients.quantity,
+         meal_ingredients.unit,
+         meal_ingredients.sort_order
+       FROM meal_ingredients
+       LEFT JOIN ingredients ON ingredients.id = meal_ingredients.ingredient_id
+       WHERE meal_ingredients.meal_id = ?
+       ORDER BY meal_ingredients.sort_order ASC, name ASC`,
     )
     .all(mealId) as IngredientRow[];
   return rows.map(mapIngredient);
@@ -126,24 +139,30 @@ function cleanServings(value: number | null | undefined): number | null {
 function cleanIngredients(ingredients: MealIngredientInput[] | undefined): MealIngredientInput[] {
   return (ingredients ?? [])
     .map((ingredient) => ({
+      ingredientId: ingredient.ingredientId ?? null,
       name: ingredient.name.trim(),
-      quantity: cleanOptionalText(ingredient.quantity),
+      quantity: normalizeQuantity(ingredient.quantity),
       unit: cleanOptionalText(ingredient.unit),
     }))
-    .filter((ingredient) => ingredient.name !== "");
+    .filter((ingredient) => ingredient.name !== "" || Boolean(ingredient.ingredientId));
 }
 
 function replaceIngredients(mealId: string, ingredients: MealIngredientInput[]) {
   sqlite.prepare("DELETE FROM meal_ingredients WHERE meal_id = ?").run(mealId);
   const insert = sqlite.prepare(
-    `INSERT INTO meal_ingredients (id, meal_id, name, quantity, unit, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO meal_ingredients (id, meal_id, ingredient_id, name, quantity, unit, sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
   );
   ingredients.forEach((ingredient, index) => {
+    const resolved = resolveIngredient({
+      ingredientId: ingredient.ingredientId,
+      name: ingredient.name,
+    });
     insert.run(
       randomUUID(),
       mealId,
-      ingredient.name,
+      resolved.id,
+      resolved.name,
       ingredient.quantity ?? null,
       ingredient.unit ?? null,
       index + 1,

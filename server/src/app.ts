@@ -11,6 +11,7 @@ import { getReview, saveReview } from "./kernel/review.js";
 import { sqlite } from "./kernel/db.js";
 import { groceryRoutes } from "./modules/grocery/index.js";
 import { habitsRoutes } from "./modules/habits/index.js";
+import { ingredientsRoutes } from "./modules/ingredients/index.js";
 import { mealsRoutes } from "./modules/meals/index.js";
 import { tasksRoutes } from "./modules/tasks/index.js";
 
@@ -38,6 +39,7 @@ app.get("/api/days/:date", (c) => {
 app.route("/api/habits", habitsRoutes);
 app.route("/api/meals", mealsRoutes);
 app.route("/api/grocery", groceryRoutes);
+app.route("/api/ingredients", ingredientsRoutes);
 app.route("/api/tasks", tasksRoutes);
 
 app.get("/api/reviews/:date", (c) => {

@@ -6,6 +6,7 @@ export type MealAdherence = (typeof mealAdherences)[number];
 
 export type MealIngredient = {
   id: string;
+  ingredientId: string | null;
   name: string;
   quantity: string | null;
   unit: string | null;
@@ -23,6 +24,7 @@ export type MealRecord = {
 };
 
 export type MealIngredientInput = {
+  ingredientId?: string | null;
   name: string;
   quantity?: string | null;
   unit?: string | null;

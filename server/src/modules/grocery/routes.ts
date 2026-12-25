@@ -16,11 +16,18 @@ groceryRoutes.get("/", (c) => {
 
 groceryRoutes.post("/", async (c) => {
   const body = (await c.req.json()) as {
+    ingredientId?: unknown;
     name?: unknown;
     quantity?: unknown;
     unit?: unknown;
   };
-  if (typeof body.name !== "string" || body.name.trim() === "") {
+  if (body.ingredientId != null && typeof body.ingredientId !== "string") {
+    return c.json({ error: "Ingredient id must be text." }, 400);
+  }
+  if (
+    (typeof body.name !== "string" || body.name.trim() === "") &&
+    (typeof body.ingredientId !== "string" || body.ingredientId.trim() === "")
+  ) {
     return c.json({ error: "Name is required." }, 400);
   }
   if (body.quantity != null && typeof body.quantity !== "string") {
@@ -34,7 +41,8 @@ groceryRoutes.post("/", async (c) => {
     return c.json(
       {
         item: createGroceryItem({
-          name: body.name,
+          ingredientId: typeof body.ingredientId === "string" ? body.ingredientId : null,
+          name: typeof body.name === "string" ? body.name : "",
           quantity: typeof body.quantity === "string" ? body.quantity : null,
           unit: typeof body.unit === "string" ? body.unit : null,
         }),
@@ -58,11 +66,15 @@ groceryRoutes.patch("/:id", async (c) => {
   }
 
   const body = (await c.req.json()) as {
+    ingredientId?: unknown;
     name?: unknown;
     quantity?: unknown;
     unit?: unknown;
     checked?: unknown;
   };
+  if (body.ingredientId != null && typeof body.ingredientId !== "string") {
+    return c.json({ error: "Ingredient id must be text." }, 400);
+  }
   if (body.name != null && (typeof body.name !== "string" || body.name.trim() === "")) {
     return c.json({ error: "Name is required." }, 400);
   }
@@ -79,6 +91,7 @@ groceryRoutes.patch("/:id", async (c) => {
   try {
     return c.json({
       item: updateGroceryItem(existing.id, {
+        ingredientId: typeof body.ingredientId === "string" ? body.ingredientId : undefined,
         name: typeof body.name === "string" ? body.name : undefined,
         quantity: body.quantity === undefined ? undefined : (body.quantity as string | null),
         unit: body.unit === undefined ? undefined : (body.unit as string | null),

@@ -469,13 +469,58 @@ h1 {
 }
 
 .ingredient-row input,
-.grocery-add input {
+.grocery-add input,
+.ingredient-picker input {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #d3c3ab;
   border-radius: 10px;
   background: #fffaf3;
   font: inherit;
+}
+
+.ingredient-picker {
+  position: relative;
+}
+
+.ingredient-picker-menu {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fffaf3;
+  border: 1px solid #d3c3ab;
+  border-radius: 10px;
+  max-height: 220px;
+  overflow: auto;
+  box-shadow: 0 8px 20px rgba(34, 28, 22, 0.08);
+}
+
+.ingredient-picker-menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ingredient-picker-menu button:hover,
+.ingredient-picker-menu button.selected {
+  background: #efe6d6;
+}
+
+.ingredient-picker-menu button.add {
+  color: #2f5d50;
+  font-weight: 600;
 }
 
 .recipe-notes {
@@ -504,6 +549,12 @@ h1 {
   align-items: center;
   padding: 14px 0;
   border-bottom: 1px solid #eadfce;
+}
+
+.grocery-list .habit-day-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .grocery-check {
@@ -584,7 +635,8 @@ h1 {
   }
 
   .habit-list li,
-  .habit-day-list li {
+  .habit-day-list li,
+  .grocery-list li {
     align-items: flex-start;
     flex-direction: column;
   }

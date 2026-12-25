@@ -28,7 +28,16 @@ function parseIngredients(value: unknown): MealIngredientInput[] | string {
       return "Each ingredient needs a name.";
     }
     const ingredient = item as Record<string, unknown>;
-    if (typeof ingredient.name !== "string") {
+    if (ingredient.ingredientId != null && typeof ingredient.ingredientId !== "string") {
+      return "Ingredient id must be text.";
+    }
+    if (ingredient.name != null && typeof ingredient.name !== "string") {
+      return "Each ingredient needs a name.";
+    }
+    if (
+      (typeof ingredient.name !== "string" || ingredient.name.trim() === "") &&
+      (typeof ingredient.ingredientId !== "string" || ingredient.ingredientId.trim() === "")
+    ) {
       return "Each ingredient needs a name.";
     }
     if (ingredient.quantity != null && typeof ingredient.quantity !== "string") {
@@ -38,7 +47,8 @@ function parseIngredients(value: unknown): MealIngredientInput[] | string {
       return "Ingredient unit must be text.";
     }
     ingredients.push({
-      name: ingredient.name,
+      ingredientId: typeof ingredient.ingredientId === "string" ? ingredient.ingredientId : null,
+      name: typeof ingredient.name === "string" ? ingredient.name : "",
       quantity: typeof ingredient.quantity === "string" ? ingredient.quantity : null,
       unit: typeof ingredient.unit === "string" ? ingredient.unit : null,
     });
@@ -162,6 +172,7 @@ mealsRoutes.patch("/:id", async (c) => {
     ingredients:
       body.ingredients ??
       existing.ingredients.map((ingredient) => ({
+        ingredientId: ingredient.ingredientId,
         name: ingredient.name,
         quantity: ingredient.quantity,
         unit: ingredient.unit,

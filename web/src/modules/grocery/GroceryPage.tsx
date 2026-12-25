@@ -4,21 +4,33 @@ import {
   createGroceryItem,
   deleteGroceryItem,
   fetchGrocery,
+  fetchIngredients,
   updateGroceryItem,
 } from "../../kernel/api";
+import { isCompleteQuantity, isQuantityInput } from "../../kernel/quantity";
+import { IngredientPicker } from "../ingredients/IngredientPicker";
+import type { Ingredient } from "../ingredients/types";
+import { GroceryEditModal } from "./GroceryEditModal";
 import { groceryItemLabel, type GroceryItem } from "./types";
 
 export function GroceryPage() {
   const [items, setItems] = useState<GroceryItem[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [name, setName] = useState("");
+  const [ingredientId, setIngredientId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [unit, setUnit] = useState("");
+  const [editing, setEditing] = useState<GroceryItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function load() {
-    const payload = await fetchGrocery();
-    setItems(payload.items);
+    const [groceryPayload, ingredientPayload] = await Promise.all([
+      fetchGrocery(),
+      fetchIngredients(),
+    ]);
+    setItems(groceryPayload.items);
+    setIngredients(ingredientPayload.ingredients);
   }
 
   useEffect(() => {
@@ -33,8 +45,18 @@ export function GroceryPage() {
     setSaving(true);
     setError(null);
     try {
-      await createGroceryItem({ name, quantity, unit });
+      if (
+        !ingredientId &&
+        !ingredients.some((ingredient) => ingredient.name.toLowerCase() === name.trim().toLowerCase())
+      ) {
+        throw new Error("Choose an ingredient from the list.");
+      }
+      if (!isCompleteQuantity(quantity)) {
+        throw new Error("Quantity must be a number or decimal.");
+      }
+      await createGroceryItem({ name, ingredientId, quantity, unit });
       setName("");
+      setIngredientId("");
       setQuantity("");
       setUnit("");
       await load();
@@ -59,6 +81,9 @@ export function GroceryPage() {
     setError(null);
     try {
       await deleteGroceryItem(id);
+      if (editing?.id === id) {
+        setEditing(null);
+      }
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete item.");
@@ -92,9 +117,14 @@ export function GroceryPage() {
               />
               <span>{groceryItemLabel(item)}</span>
             </label>
-            <button className="button secondary" type="button" onClick={() => remove(item.id)}>
-              Delete
-            </button>
+            <div className="habit-day-actions">
+              <button className="button secondary" type="button" onClick={() => setEditing(item)}>
+                Edit
+              </button>
+              <button className="button secondary" type="button" onClick={() => remove(item.id)}>
+                Delete
+              </button>
+            </div>
           </li>
         ))}
       </ul>
@@ -107,8 +137,8 @@ export function GroceryPage() {
         <p className="eyebrow">Grocery</p>
         <h1>Shopping list</h1>
         <p className="lede">
-          Add items by hand, or open a recipe and tap Add to grocery list. Check items off while
-          you shop.
+          Add stored ingredients by hand, or open a recipe and tap Add to grocery list. Matching
+          ingredients with the same unit combine. Check items off while you shop.
         </p>
       </header>
 
@@ -118,8 +148,13 @@ export function GroceryPage() {
           <div className="ingredient-row grocery-add">
             <input
               value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
+              onChange={(event) => {
+                if (isQuantityInput(event.target.value)) {
+                  setQuantity(event.target.value);
+                }
+              }}
               placeholder="Qty"
+              inputMode="decimal"
               aria-label="Quantity"
             />
             <input
@@ -128,12 +163,18 @@ export function GroceryPage() {
               placeholder="Unit"
               aria-label="Unit"
             />
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
+            <IngredientPicker
+              ingredients={ingredients}
+              name={name}
+              ingredientId={ingredientId}
               placeholder="Milk"
-              aria-label="Item name"
+              ariaLabel="Item name"
               required
+              allowCreate={false}
+              onChange={(next) => {
+                setName(next.name);
+                setIngredientId(next.ingredientId);
+              }}
             />
           </div>
           {error ? <p className="error">{error}</p> : null}
@@ -161,6 +202,18 @@ export function GroceryPage() {
         </div>
         {renderItems(checkedItems, "No checked items.")}
       </section>
+
+      {editing ? (
+        <GroceryEditModal
+          item={editing}
+          ingredients={ingredients}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            await load();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 export type GroceryItem = {
   id: string;
+  ingredientId: string | null;
   name: string;
   quantity: string | null;
   unit: string | null;

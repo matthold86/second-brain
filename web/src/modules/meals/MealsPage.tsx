@@ -1,5 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
-import { createMeal, deleteMeal, fetchMeals, updateMeal } from "../../kernel/api";
+import { createIngredient, createMeal, deleteMeal, fetchIngredients, fetchMeals, updateMeal } from "../../kernel/api";
+import { isCompleteQuantity, isQuantityInput } from "../../kernel/quantity";
+import { IngredientPicker } from "../ingredients/IngredientPicker";
+import type { Ingredient } from "../ingredients/types";
 import { MealRecipeModal } from "./MealRecipeModal";
 import {
   emptyIngredient,
@@ -16,6 +19,7 @@ import {
 
 export function MealsPage() {
   const [meals, setMeals] = useState<Meal[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [form, setForm] = useState<MealFormState>(emptyMealForm());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openMeal, setOpenMeal] = useState<Meal | null>(null);
@@ -23,8 +27,19 @@ export function MealsPage() {
   const [saving, setSaving] = useState(false);
 
   async function load() {
-    const payload = await fetchMeals();
-    setMeals(payload.meals);
+    const [mealPayload, ingredientPayload] = await Promise.all([fetchMeals(), fetchIngredients()]);
+    setMeals(mealPayload.meals);
+    setIngredients(ingredientPayload.ingredients);
+  }
+
+  async function addIngredient(name: string) {
+    const payload = await createIngredient(name);
+    setIngredients((current) =>
+      current.some((ingredient) => ingredient.id === payload.ingredient.id)
+        ? current
+        : [...current, payload.ingredient].sort((a, b) => a.name.localeCompare(b.name)),
+    );
+    return payload.ingredient;
   }
 
   useEffect(() => {
@@ -47,6 +62,9 @@ export function MealsPage() {
     setSaving(true);
     setError(null);
     try {
+      if (form.ingredients.some((ingredient) => !isCompleteQuantity(ingredient.quantity))) {
+        throw new Error("Quantity must be a number or decimal.");
+      }
       if (editingId) {
         await updateMeal(editingId, form);
       } else {
@@ -146,12 +164,16 @@ export function MealsPage() {
                 <input
                   value={ingredient.quantity}
                   onChange={(event) => {
+                    if (!isQuantityInput(event.target.value)) {
+                      return;
+                    }
                     const ingredients = form.ingredients.map((item, itemIndex) =>
                       itemIndex === index ? { ...item, quantity: event.target.value } : item,
                     );
                     setForm({ ...form, ingredients });
                   }}
                   placeholder="Qty"
+                  inputMode="decimal"
                   aria-label={`Ingredient ${index + 1} quantity`}
                 />
                 <input
@@ -165,16 +187,20 @@ export function MealsPage() {
                   placeholder="Unit"
                   aria-label={`Ingredient ${index + 1} unit`}
                 />
-                <input
-                  value={ingredient.name}
-                  onChange={(event) => {
-                    const ingredients = form.ingredients.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, name: event.target.value } : item,
+                <IngredientPicker
+                  ingredients={ingredients}
+                  name={ingredient.name}
+                  ingredientId={ingredient.ingredientId}
+                  ariaLabel={`Ingredient ${index + 1} name`}
+                  onChange={(next) => {
+                    const nextIngredients = form.ingredients.map((item, itemIndex) =>
+                      itemIndex === index
+                        ? { ...item, name: next.name, ingredientId: next.ingredientId }
+                        : item,
                     );
-                    setForm({ ...form, ingredients });
+                    setForm({ ...form, ingredients: nextIngredients });
                   }}
-                  placeholder="Ingredient"
-                  aria-label={`Ingredient ${index + 1} name`}
+                  onCreate={addIngredient}
                 />
                 <button
                   className="button secondary"

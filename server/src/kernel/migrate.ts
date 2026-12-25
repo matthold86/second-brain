@@ -1,7 +1,12 @@
 import { sqlite } from "./db.js";
 import { habitsMigrationSql } from "../modules/habits/schema.js";
 import { seedDefaultHabits } from "../modules/habits/store.js";
-import { groceryMigrationSql } from "../modules/grocery/schema.js";
+import { fractionToDecimal } from "./quantity.js";
+import {
+  groceryMigrationSql,
+  groceryNumericQuantityMigrationSql,
+} from "../modules/grocery/schema.js";
+import { ingredientsMigrationSql } from "../modules/ingredients/schema.js";
 import {
   mealPlansMultiMigrationSql,
   mealServingsMigrationSql,
@@ -10,7 +15,11 @@ import {
 } from "../modules/meals/schema.js";
 import { taskDetailsMigrationSql, tasksMigrationSql } from "../modules/tasks/schema.js";
 
-const migrations = [
+const migrations: {
+  id: string;
+  sql: string;
+  after?: () => void;
+}[] = [
   {
     id: "0001_kernel",
     sql: `
@@ -52,7 +61,31 @@ const migrations = [
     id: "0009_meal_slots",
     sql: mealSlotsMigrationSql,
   },
+  {
+    id: "0010_ingredients",
+    sql: ingredientsMigrationSql,
+  },
+  {
+    id: "0011_numeric_quantities",
+    sql: groceryNumericQuantityMigrationSql,
+    after: convertStoredFractions,
+  },
 ];
+
+function convertStoredFractions() {
+  for (const table of ["meal_ingredients", "grocery_items"]) {
+    const rows = sqlite
+      .prepare(`SELECT id, quantity FROM ${table} WHERE quantity LIKE '%/%'`)
+      .all() as { id: string; quantity: string }[];
+    const update = sqlite.prepare(`UPDATE ${table} SET quantity = ? WHERE id = ?`);
+    for (const row of rows) {
+      const converted = fractionToDecimal(row.quantity);
+      if (converted) {
+        update.run(converted, row.id);
+      }
+    }
+  }
+}
 
 export function migrate() {
   sqlite.exec(`
@@ -80,6 +113,7 @@ export function migrate() {
 
     const run = sqlite.transaction(() => {
       sqlite.exec(migration.sql);
+      migration.after?.();
       insert.run(migration.id, new Date().toISOString());
     });
     run();

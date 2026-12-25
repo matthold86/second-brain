@@ -5,6 +5,7 @@ export type MealAdherence = "followed" | "deviated";
 
 export type MealIngredient = {
   id: string;
+  ingredientId: string | null;
   name: string;
   quantity: string | null;
   unit: string | null;
@@ -35,6 +36,7 @@ export type MealSlotItem = {
 };
 
 export type MealIngredientForm = {
+  ingredientId: string;
   name: string;
   quantity: string;
   unit: string;
@@ -49,6 +51,7 @@ export type MealFormState = {
 };
 
 export const emptyIngredient = (): MealIngredientForm => ({
+  ingredientId: "",
   name: "",
   quantity: "",
   unit: "",
@@ -71,6 +74,7 @@ export function mealToForm(meal: Meal): MealFormState {
     ingredients:
       meal.ingredients.length > 0
         ? meal.ingredients.map((ingredient) => ({
+            ingredientId: ingredient.ingredientId ?? "",
             name: ingredient.name,
             quantity: ingredient.quantity ?? "",
             unit: ingredient.unit ?? "",

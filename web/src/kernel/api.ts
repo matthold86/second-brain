@@ -1,4 +1,5 @@
 import type { GroceryItem } from "../modules/grocery/types";
+import type { Ingredient } from "../modules/ingredients/types";
 import type { Habit, HabitDayItem, HabitFormState } from "../modules/habits/types";
 import type { Meal, MealFormState, MealPlanEntry, MealSlot, MealSlotItem } from "../modules/meals/types";
 import type { Task, TaskStatus } from "../modules/tasks/types";
@@ -194,6 +195,7 @@ function mealPayload(form: MealFormState) {
     ingredients: form.ingredients
       .filter((ingredient) => ingredient.name.trim() !== "")
       .map((ingredient) => ({
+        ingredientId: ingredient.ingredientId || null,
         name: ingredient.name,
         quantity: ingredient.quantity || null,
         unit: ingredient.unit || null,
@@ -252,10 +254,27 @@ export function fetchGrocery() {
   return request<{ items: GroceryItem[] }>("/api/grocery");
 }
 
-export function createGroceryItem(form: { name: string; quantity: string; unit: string }) {
+export function fetchIngredients() {
+  return request<{ ingredients: Ingredient[] }>("/api/ingredients");
+}
+
+export function createIngredient(name: string) {
+  return request<{ ingredient: Ingredient }>("/api/ingredients", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function createGroceryItem(form: {
+  name: string;
+  ingredientId?: string;
+  quantity: string;
+  unit: string;
+}) {
   return request<{ item: GroceryItem }>("/api/grocery", {
     method: "POST",
     body: JSON.stringify({
+      ingredientId: form.ingredientId || null,
       name: form.name,
       quantity: form.quantity || null,
       unit: form.unit || null,
@@ -265,7 +284,13 @@ export function createGroceryItem(form: { name: string; quantity: string; unit: 
 
 export function updateGroceryItem(
   id: string,
-  patch: { name?: string; quantity?: string | null; unit?: string | null; checked?: boolean },
+  patch: {
+    ingredientId?: string;
+    name?: string;
+    quantity?: string | null;
+    unit?: string | null;
+    checked?: boolean;
+  },
 ) {
   return request<{ item: GroceryItem }>(`/api/grocery/${id}`, {
     method: "PATCH",
