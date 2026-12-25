@@ -8,12 +8,18 @@ import {
   type Habit,
   type HabitDayItem,
 } from "../modules/habits/types";
+import { MealPickModal } from "../modules/meals/MealPickModal";
+import { MealRecipeModal } from "../modules/meals/MealRecipeModal";
+import { mealSlotLabel, type Meal, type MealSlot, type MealSlotItem } from "../modules/meals/types";
 import { TaskCreateModal } from "../modules/tasks/TaskCreateModal";
 import { TaskEditModal } from "../modules/tasks/TaskEditModal";
 import { isTaskOverdue, taskTodayDueLabel, type Task } from "../modules/tasks/types";
 import {
+  addMealPlan,
   fetchDay,
   habitItems,
+  mealItems,
+  removeMealPlan,
   setTaskStatus,
   taskItems,
   todayDate,
@@ -22,7 +28,7 @@ import {
 
 const emptyCopy: Record<string, string> = {
   habits: "No habits are scheduled today.",
-  meals: "Breakfast, lunch, and dinner slots will land here.",
+  meals: "No meals planned yet.",
   fitness: "A planned run will land here.",
   tasks: "No open tasks.",
   reading: "Today's reading check will land here.",
@@ -34,6 +40,8 @@ export function TodayPage() {
   const [editing, setEditing] = useState<HabitDayItem | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [creatingTask, setCreatingTask] = useState(false);
+  const [pickingSlot, setPickingSlot] = useState<MealSlot | null>(null);
+  const [openMeal, setOpenMeal] = useState<Meal | null>(null);
   const date = todayDate();
 
   async function load() {
@@ -86,6 +94,8 @@ export function TodayPage() {
       <div className="lanes">
         {day.lanes.map((lane) => {
           const habits = lane.module === "habits" ? habitItems(lane) : [];
+          const meals = lane.module === "meals" ? mealItems(lane) : [];
+          const plannedMeals = meals.flatMap((item) => item.meals);
           const tasks = lane.module === "tasks" ? taskItems(lane) : [];
           const openTasks = tasks.filter((task) => task.status === "open");
           const completedToday = tasks.filter(
@@ -110,7 +120,7 @@ export function TodayPage() {
                     </button>
                   </div>
                 ) : (
-                  <span>{lane.items.length}</span>
+                  <span>{lane.module === "meals" ? plannedMeals.length : lane.items.length}</span>
                 )}
               </div>
               {lane.module === "habits" && habits.length > 0 ? (
@@ -141,6 +151,59 @@ export function TodayPage() {
                     );
                   })}
                 </ul>
+              ) : lane.module === "meals" ? (
+                <div className="meal-slot-list">
+                  {meals.map((item: MealSlotItem) => (
+                    <section key={item.slot} className="meal-slot">
+                      <div className="meal-slot-head">
+                        <p className="meal-slot-label">
+                          {mealSlotLabel(item.slot)}
+                          <span>{item.meals.length}</span>
+                        </p>
+                        <button
+                          className="button secondary meal-add"
+                          type="button"
+                          onClick={() => setPickingSlot(item.slot)}
+                        >
+                          Add
+                        </button>
+                      </div>
+                      <div className="meal-slot-body">
+                        {item.meals.length > 0 ? (
+                          <ul className="habit-day-list meal-slot-items">
+                            {item.meals.map((entry) => (
+                              <li key={entry.id}>
+                                <strong>{entry.meal.name}</strong>
+                                <div className="habit-day-actions">
+                                  <button
+                                    className="button quiet"
+                                    type="button"
+                                    onClick={() => setOpenMeal(entry.meal)}
+                                  >
+                                    Recipe
+                                  </button>
+                                  <button
+                                    className="button quiet"
+                                    type="button"
+                                    onClick={() => {
+                                      removeMealPlan(entry.id)
+                                        .then(() => load())
+                                        .catch(() => setError("Could not remove meal."));
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="empty">Not planned</p>
+                        )}
+                      </div>
+                    </section>
+                  ))}
+                </div>
               ) : lane.module === "tasks" ? (
                 <div className="task-board">
                   <div className="task-section">
@@ -275,6 +338,25 @@ export function TodayPage() {
           }}
         />
       ) : null}
+
+      {pickingSlot ? (
+        <MealPickModal
+          slot={pickingSlot}
+          existingMealIds={
+            mealItems(day.lanes.find((lane) => lane.module === "meals"))
+              .find((item) => item.slot === pickingSlot)
+              ?.meals.map((entry) => entry.meal.id) ?? []
+          }
+          onClose={() => setPickingSlot(null)}
+          onPick={(meal) => {
+            addMealPlan(date, pickingSlot, meal.id)
+              .then(() => load())
+              .catch(() => setError("Could not add meal."));
+          }}
+        />
+      ) : null}
+
+      {openMeal ? <MealRecipeModal meal={openMeal} onClose={() => setOpenMeal(null)} /> : null}
     </div>
   );
 }

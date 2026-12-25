@@ -2,7 +2,7 @@
 
 A personal day operating system: habits, meals, tasks, fitness, reading, and an evening survey.
 
-Chunk 3 adds tasks. Dated tasks show on Today. Inbox tasks stay on the Tasks board. The evening survey can close today's dated tasks and inbox tasks.
+Chunk 4 adds meals and grocery. The Meals page is a recipe library. Today has breakfast, lunch, and dinner slots, and each slot can hold several meals. Open a recipe to add ingredients to the grocery list. The evening survey asks whether each planned meal was followed.
 
 ## Requirements
 

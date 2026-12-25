@@ -6,10 +6,12 @@ import {
   type Habit,
   type HabitDayItem,
 } from "../modules/habits/types";
+import { mealSlotLabel, type MealAdherence, type MealPlanEntry } from "../modules/meals/types";
 import { isTaskOverdue, taskDueLabel, type Task } from "../modules/tasks/types";
 import {
   fetchReview,
   habitPrompts,
+  mealPrompts,
   saveReview,
   taskPrompts,
   todayDate,
@@ -18,6 +20,11 @@ import {
 
 type AnswerMap = Record<string, string>;
 type TaskAnswerMap = Record<string, boolean>;
+type MealAnswer = {
+  adherence: MealAdherence | "";
+  deviationNote: string;
+};
+type MealAnswerMap = Record<string, MealAnswer>;
 
 function initialAnswers(prompts: HabitDayItem[]): AnswerMap {
   return Object.fromEntries(
@@ -27,6 +34,18 @@ function initialAnswers(prompts: HabitDayItem[]): AnswerMap {
 
 function initialTaskAnswers(prompts: Task[]): TaskAnswerMap {
   return Object.fromEntries(prompts.map((task) => [task.id, task.status === "done"]));
+}
+
+function initialMealAnswers(prompts: MealPlanEntry[]): MealAnswerMap {
+  return Object.fromEntries(
+    prompts.map((item) => [
+      item.id,
+      {
+        adherence: item.adherence ?? "",
+        deviationNote: item.deviationNote ?? "",
+      },
+    ]),
+  );
 }
 
 function extraDayItem(habit: Habit): HabitDayItem {
@@ -44,6 +63,7 @@ export function ReviewPage() {
   const [review, setReview] = useState<ReviewPayload | null>(null);
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [taskAnswers, setTaskAnswers] = useState<TaskAnswerMap>({});
+  const [mealAnswers, setMealAnswers] = useState<MealAnswerMap>({});
   const [extras, setExtras] = useState<HabitDayItem[]>([]);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -58,9 +78,13 @@ export function ReviewPage() {
     const tasks = taskPrompts(
       payload.sections.find((section) => section.module === "tasks"),
     );
+    const meals = mealPrompts(
+      payload.sections.find((section) => section.module === "meals"),
+    );
     setReview(payload);
     setAnswers(initialAnswers(habits));
     setTaskAnswers(initialTaskAnswers(tasks));
+    setMealAnswers(initialMealAnswers(meals));
     setExtras([]);
     setDone(false);
     setStep(0);
@@ -86,8 +110,13 @@ export function ReviewPage() {
     () => taskPrompts(review?.sections.find((section) => section.module === "tasks")),
     [review],
   );
+  const meals = useMemo(
+    () => mealPrompts(review?.sections.find((section) => section.module === "meals")),
+    [review],
+  );
   const steps = [
     { id: "habits", title: "Habits" },
+    ...(meals.length > 0 ? [{ id: "meals", title: "Food" }] : []),
     ...(tasks.length > 0 ? [{ id: "tasks", title: "Tasks" }] : []),
   ];
   const current = steps[Math.min(step, steps.length - 1)];
@@ -128,6 +157,11 @@ export function ReviewPage() {
               : habit.kind === "boolean"
                 ? answers[habit.id] === "true"
                 : answers[habit.id],
+        })),
+        meals: meals.map((item) => ({
+          planId: item.id,
+          adherence: mealAnswers[item.id]?.adherence || null,
+          deviationNote: mealAnswers[item.id]?.deviationNote || null,
         })),
         tasks: tasks.map((task) => ({
           taskId: task.id,
@@ -200,9 +234,11 @@ export function ReviewPage() {
         {steps.length > 1 ? `Step ${step + 1} of ${steps.length}: ${current.title}. ` : ""}
         {current.id === "tasks"
           ? "Check off anything you finished. Inbox tasks stay until you close them."
-          : habits.length === 0
-            ? "No habit questions are scheduled for this day. You can still add a habit you did."
-            : "Leave anything blank if it is not done yet."}
+          : current.id === "meals"
+            ? "Mark whether you stuck to each planned meal. If you ate something else, add a short note."
+            : habits.length === 0
+              ? "No habit questions are scheduled for this day. You can still add a habit you did."
+              : "Leave anything blank if it is not done yet."}
       </p>
 
       <form className="form" onSubmit={onSubmit}>
@@ -250,7 +286,69 @@ export function ReviewPage() {
                 )}
               </div>
             ))
-          : tasks.map((task) => (
+          : current.id === "meals"
+            ? meals.map((item) => {
+                const answer = mealAnswers[item.id] ?? { adherence: "", deviationNote: "" };
+                return (
+                  <div key={item.id} className="survey-item">
+                    <div>
+                      <strong>{mealSlotLabel(item.slot)}</strong>
+                      <p>{item.meal.name}</p>
+                    </div>
+                    <div className="actions">
+                      <button
+                        type="button"
+                        className={answer.adherence === "followed" ? "button" : "button secondary"}
+                        onClick={() =>
+                          setMealAnswers((currentAnswers) => ({
+                            ...currentAnswers,
+                            [item.id]: { ...answer, adherence: "followed", deviationNote: "" },
+                          }))
+                        }
+                      >
+                        Followed
+                      </button>
+                      <button
+                        type="button"
+                        className={answer.adherence === "deviated" ? "button" : "button secondary"}
+                        onClick={() =>
+                          setMealAnswers((currentAnswers) => ({
+                            ...currentAnswers,
+                            [item.id]: { ...answer, adherence: "deviated" },
+                          }))
+                        }
+                      >
+                        Deviated
+                      </button>
+                      <button
+                        type="button"
+                        className={answer.adherence === "" ? "button" : "button secondary"}
+                        onClick={() =>
+                          setMealAnswers((currentAnswers) => ({
+                            ...currentAnswers,
+                            [item.id]: { adherence: "", deviationNote: "" },
+                          }))
+                        }
+                      >
+                        Blank
+                      </button>
+                    </div>
+                    {answer.adherence === "deviated" ? (
+                      <input
+                        value={answer.deviationNote}
+                        onChange={(event) =>
+                          setMealAnswers((currentAnswers) => ({
+                            ...currentAnswers,
+                            [item.id]: { ...answer, deviationNote: event.target.value },
+                          }))
+                        }
+                        placeholder="DoorDash, ate out, something else"
+                      />
+                    ) : null}
+                  </div>
+                );
+              })
+            : tasks.map((task) => (
               <label key={task.id} className="check survey-check">
                 <input
                   type="checkbox"

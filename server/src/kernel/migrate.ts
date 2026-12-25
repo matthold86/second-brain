@@ -1,6 +1,13 @@
 import { sqlite } from "./db.js";
 import { habitsMigrationSql } from "../modules/habits/schema.js";
 import { seedDefaultHabits } from "../modules/habits/store.js";
+import { groceryMigrationSql } from "../modules/grocery/schema.js";
+import {
+  mealPlansMultiMigrationSql,
+  mealServingsMigrationSql,
+  mealSlotsMigrationSql,
+  mealsMigrationSql,
+} from "../modules/meals/schema.js";
 import { taskDetailsMigrationSql, tasksMigrationSql } from "../modules/tasks/schema.js";
 
 const migrations = [
@@ -24,6 +31,26 @@ const migrations = [
   {
     id: "0004_task_details",
     sql: taskDetailsMigrationSql,
+  },
+  {
+    id: "0005_meals",
+    sql: mealsMigrationSql,
+  },
+  {
+    id: "0006_grocery",
+    sql: groceryMigrationSql,
+  },
+  {
+    id: "0007_meal_servings",
+    sql: mealServingsMigrationSql,
+  },
+  {
+    id: "0008_meal_plans_multi",
+    sql: mealPlansMultiMigrationSql,
+  },
+  {
+    id: "0009_meal_slots",
+    sql: mealSlotsMigrationSql,
   },
 ];
 

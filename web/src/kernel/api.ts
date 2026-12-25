@@ -1,4 +1,6 @@
+import type { GroceryItem } from "../modules/grocery/types";
 import type { Habit, HabitDayItem, HabitFormState } from "../modules/habits/types";
+import type { Meal, MealFormState, MealPlanEntry, MealSlot, MealSlotItem } from "../modules/meals/types";
 import type { Task, TaskStatus } from "../modules/tasks/types";
 
 export type DayLane = {
@@ -177,4 +179,108 @@ export function taskItems(lane: { items: unknown[] } | undefined): Task[] {
 
 export function taskPrompts(section: ReviewSection | undefined): Task[] {
   return (section?.prompts ?? []) as Task[];
+}
+
+export function fetchMeals() {
+  return request<{ meals: Meal[] }>("/api/meals");
+}
+
+function mealPayload(form: MealFormState) {
+  return {
+    name: form.name,
+    slots: form.slots,
+    servings: form.servings === "" ? null : Number(form.servings),
+    notes: form.notes || null,
+    ingredients: form.ingredients
+      .filter((ingredient) => ingredient.name.trim() !== "")
+      .map((ingredient) => ({
+        name: ingredient.name,
+        quantity: ingredient.quantity || null,
+        unit: ingredient.unit || null,
+      })),
+  };
+}
+
+export function createMeal(form: MealFormState) {
+  return request<{ meal: Meal }>("/api/meals", {
+    method: "POST",
+    body: JSON.stringify(mealPayload(form)),
+  });
+}
+
+export function updateMeal(id: string, form: MealFormState) {
+  return request<{ meal: Meal }>(`/api/meals/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(mealPayload(form)),
+  });
+}
+
+export function deleteMeal(id: string) {
+  return request<{ ok: true }>(`/api/meals/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function addMealToGrocery(id: string) {
+  return request<{ items: GroceryItem[] }>(`/api/meals/${id}/grocery`, {
+    method: "POST",
+  });
+}
+
+export function addMealPlan(date: string, slot: MealSlot, mealId: string) {
+  return request<{ slot: MealSlotItem }>(`/api/meals/plans/${date}/${slot}`, {
+    method: "POST",
+    body: JSON.stringify({ mealId }),
+  });
+}
+
+export function removeMealPlan(planId: string) {
+  return request<{ ok: true }>(`/api/meals/plans/${planId}`, {
+    method: "DELETE",
+  });
+}
+
+export function mealItems(lane: { items: unknown[] } | undefined): MealSlotItem[] {
+  return (lane?.items ?? []) as MealSlotItem[];
+}
+
+export function mealPrompts(section: ReviewSection | undefined): MealPlanEntry[] {
+  return (section?.prompts ?? []) as MealPlanEntry[];
+}
+
+export function fetchGrocery() {
+  return request<{ items: GroceryItem[] }>("/api/grocery");
+}
+
+export function createGroceryItem(form: { name: string; quantity: string; unit: string }) {
+  return request<{ item: GroceryItem }>("/api/grocery", {
+    method: "POST",
+    body: JSON.stringify({
+      name: form.name,
+      quantity: form.quantity || null,
+      unit: form.unit || null,
+    }),
+  });
+}
+
+export function updateGroceryItem(
+  id: string,
+  patch: { name?: string; quantity?: string | null; unit?: string | null; checked?: boolean },
+) {
+  return request<{ item: GroceryItem }>(`/api/grocery/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export function deleteGroceryItem(id: string) {
+  return request<{ ok: true }>(`/api/grocery/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function clearCheckedGrocery() {
+  return request<{ cleared: number; items: GroceryItem[] }>("/api/grocery/clear-checked", {
+    method: "POST",
+  });
 }

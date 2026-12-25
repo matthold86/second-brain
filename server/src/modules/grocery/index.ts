@@ -1,3 +1,8 @@
 import { createEmptyModule } from "../createEmptyModule.js";
+import { groceryRoutes } from "./routes.js";
 
-export const groceryModule = createEmptyModule("grocery", "Grocery");
+export { groceryRoutes };
+
+export const groceryModule = {
+  ...createEmptyModule("grocery", "Grocery"),
+};

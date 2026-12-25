@@ -9,7 +9,9 @@ import { env } from "./kernel/env.js";
 import { registeredModules } from "./kernel/registry.js";
 import { getReview, saveReview } from "./kernel/review.js";
 import { sqlite } from "./kernel/db.js";
+import { groceryRoutes } from "./modules/grocery/index.js";
 import { habitsRoutes } from "./modules/habits/index.js";
+import { mealsRoutes } from "./modules/meals/index.js";
 import { tasksRoutes } from "./modules/tasks/index.js";
 
 export const app = new Hono();
@@ -34,6 +36,8 @@ app.get("/api/days/:date", (c) => {
 });
 
 app.route("/api/habits", habitsRoutes);
+app.route("/api/meals", mealsRoutes);
+app.route("/api/grocery", groceryRoutes);
 app.route("/api/tasks", tasksRoutes);
 
 app.get("/api/reviews/:date", (c) => {

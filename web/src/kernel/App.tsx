@@ -1,5 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
+import { GroceryPage } from "../modules/grocery/GroceryPage";
 import { HabitsPage } from "../modules/habits/HabitsPage";
+import { MealsPage } from "../modules/meals/MealsPage";
 import { TasksPage } from "../modules/tasks/TasksPage";
 import { PlaceholderPage } from "./PlaceholderPage";
 import { ReviewPage } from "./ReviewPage";
@@ -53,24 +55,8 @@ export function App() {
             }
           />
           <Route path="/habits" element={<HabitsPage />} />
-          <Route
-            path="/meals"
-            element={
-              <PlaceholderPage
-                title="Meals"
-                body="The recipe library will live here."
-              />
-            }
-          />
-          <Route
-            path="/grocery"
-            element={
-              <PlaceholderPage
-                title="Grocery"
-                body="A phone-friendly grocery list will live here."
-              />
-            }
-          />
+          <Route path="/meals" element={<MealsPage />} />
+          <Route path="/grocery" element={<GroceryPage />} />
           <Route path="/tasks" element={<TasksPage />} />
           <Route
             path="/fitness"
